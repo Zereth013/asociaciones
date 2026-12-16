@@ -1,0 +1,13 @@
+{
+  "_id": "ObjectId",
+  "actividadId": "ObjectId → actividades",
+  "socioId": "ObjectId → socios",
+  "inscritoPorId": "ObjectId → usuarios",
+  "estado": "pendiente | confirmada | cancelada | lista_espera",
+  "asistencia": "pendiente | asistio | falta",
+  "fechaInscripcion": "date",
+  "fechaConfirmacion": "date | null",
+  "fechaCancelacion": "date | null",
+  "createdAt": "date",
+  "updatedAt": "date"
+}

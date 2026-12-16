@@ -1,0 +1,13 @@
+{
+  "_id": "ObjectId",
+  "usuarioId": "ObjectId → usuarios | null",
+  "tutores": ["ObjectId → tutores"],
+  "nombre": "string",
+  "apellidos": "string (pendiente)",
+  "fechaNacimiento": "date (pendiente)",
+  "estado": "prueba | activo | baja",
+  "fechaAlta": "date",
+  "fechaFinPrueba": "date | null",
+  "createdAt": "date",
+  "updatedAt": "date"
+}

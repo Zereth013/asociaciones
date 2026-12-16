@@ -1,0 +1,11 @@
+{
+  "_id": "ObjectId",
+  "socioId": "ObjectId → socios",
+  "seccionOrigenId": "ObjectId → secciones | null",
+  "seccionDestinoId": "ObjectId → secciones | null",
+  "asignacionCerradaId": "ObjectId → asignaciones_seccion | null",
+  "asignacionAbiertaId": "ObjectId → asignaciones_seccion | null",
+  "creadoPor": "ObjectId → usuarios",
+  "fechaEvento": "date",
+  "motivo": "String | null"
+}

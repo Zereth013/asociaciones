@@ -42,6 +42,10 @@ npm start --workspace apps/web
 
 The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. If MongoDB runs locally instead of Docker, keep `MONGODB_URI=mongodb://127.0.0.1:27017/asociaciones`; with Docker Compose use port `27018`, as noted in `.env.example`.
 
+The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at a test database with `$env:MONGODB_URI = "mongodb://127.0.0.1:27017/asociaciones_pruebas"`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
+
+The Angular workspace is at the repository root, so `ng serve` also works when started from `apps/api`.
+
 <!-- TODO: add a screenshot of the landing page under docs/screenshots/ -->
 
 ## Decisions and next steps
@@ -57,3 +61,25 @@ The API listens on `http://localhost:3000` and the web app on `http://localhost:
 | `CORREO_DUPLICADO` | 409 | Sí | E11000 en `usuarios.email` (dos transacciones intentaron crear la misma cuenta). Mismo tratamiento para el cliente (reintentar), código distinto para logs/tests. |
 
 Nota: un E11000 de otro índice (p. ej. `tutores.usuarioId`) **no** se mapea a 409: se devuelve `500` (`ERROR_INTERNO`) para no ocultar un hueco de lógica. Se distingue por `err.keyPattern` (objeto del driver), no por el texto del mensaje.
+
+## Contrato: `POST /api/auth/login`
+
+**Entrada:** JSON con `email` (formato válido) y `password` (8 a 128 caracteres). Validación con zod antes de tocar la base de datos.
+
+**Éxito (200):** datos mínimos `_id`, `email` y `rol`. Cookie `httpOnly`, `Secure`, `SameSite=Strict`, caducidad de 24 horas, sin renovación. Nunca se devuelven el token en el cuerpo ni el `passwordHash`.
+
+**Errores:**
+
+| Situación | Código | HTTP | Mensaje |
+|---|---|---|---|
+| Entrada no válida | `DATOS_INVALIDOS` | 400 | Datos de entrada no válidos |
+| Credenciales incorrectas o cuenta inexistente | `CREDENCIALES_NO_VALIDAS` | 401 | Correo o contraseña incorrectos |
+| Contraseña correcta, cuenta desactivada | `CUENTA_DESACTIVADA` | 403 | Tu cuenta está desactivada; contacta con la asociación |
+
+**Orden de comprobación:** 1) validar entrada; 2) buscar cuenta; 3) verificar contraseña (con argon2 también si la cuenta no existe); 4) si la contraseña es correcta, comprobar `activo`. Nunca se revela el estado de la cuenta a quien no acierta la contraseña.
+
+**Logout:** `POST /api/auth/logout` borra la cookie. Sesión sin estado en servidor: una copia robada sigue siendo válida hasta caducar. Limitación aceptada para el MVP.
+
+**Limitación conocida:** el tiempo de respuesta difiere ligeramente según exista la cuenta, aunque ambos casos ejecutan argon2. Aceptada, igual que en el reclamo.
+
+**Nota de desarrollo (cookie `Secure`):** `Secure` hace que la cookie solo viaje por HTTPS; en `http://localhost` muchos navegadores no la guardarán. En desarrollo (`NODE_ENV !== "production"`) la cookie se emite sin `Secure` para poder probar en local; en producción `Secure` es obligatorio. Esto queda condicionado por entorno, no hardcodeado.

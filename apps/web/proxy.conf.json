@@ -1,0 +1,17 @@
+{
+  "/api/health": {
+    "target": "http://localhost:3000",
+    "secure": false,
+    "changeOrigin": false,
+    "pathRewrite": {
+      "^/api/health$": "/health"
+    },
+    "logLevel": "warn"
+  },
+  "/api": {
+    "target": "http://localhost:3000",
+    "secure": false,
+    "changeOrigin": false,
+    "logLevel": "warn"
+  }
+}

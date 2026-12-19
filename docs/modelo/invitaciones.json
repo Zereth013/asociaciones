@@ -1,0 +1,14 @@
+{
+  "_id": "ObjectId",
+  "socioId": "ObjectId → socios",
+  "tokenHash": "string (único)",
+  "emailDestino": "string | null",
+  "estado": "pendiente | usada | expirada | cancelada",
+  "creadoPor": "ObjectId → usuarios",
+  "expiraEn": "date",
+  "intentosFallidos": "number (5 fallos => cancelada)",
+  "usadaEn": "date | null",
+  "usuarioVinculadoId": "ObjectId → usuarios | null",
+  "createdAt": "date",
+  "updatedAt": "date"
+}

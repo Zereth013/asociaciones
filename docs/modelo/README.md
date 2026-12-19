@@ -1,6 +1,6 @@
 # Modelo de datos: Plataforma de gestión de asociaciones
 
-**Estado:** borrador de diseño, cerrado a 16/12/2026
+**Estado:** borrador de diseño, cerrado a 16/12/2026 y actualizado a 18/12/2026
 **Ámbito:** MVP con el caso inicial del Grupo Scout 291 "Alfa Centauro", diseñado para poder adaptarse a otras asociaciones (clubes deportivos, por ejemplo).
 
 Este documento describe el diseño, no el código. El esquema de Mongoose se escribe a partir de aquí.
@@ -42,14 +42,14 @@ Identidad y credenciales. Único lugar donde vive el correo de la cuenta.
 |---|---|---|
 | `_id` | ObjectId | |
 | `email` | string | Único. Normalizado a minúsculas y sin espacios en el servicio, y con `lowercase` y `trim` en el esquema como red de seguridad. |
-| `passwordHash` | string | Hash con bcrypt o argon2. Nunca texto plano. |
+| `passwordHash` | string | Hash con **Argon2id**. Nunca texto plano. |
 | `rol` | enum | `admin`, `responsable`, `familia`, `socio`. Un solo valor. |
 | `activo` | boolean | Permite desactivar una cuenta sin borrarla. |
-| `emailVerificadoEn` | date \| null | Se rellena al confirmar el correo al reclamar la invitación. |
+| `emailVerificadoEn` | date \| null | Pendiente de implementar. Hasta entonces queda `null` y el admin lo ve en la ficha; es deuda condicionada (ver sección 6). |
 | `ultimoAcceso` | date \| null | |
 | `createdAt`, `updatedAt` | date | |
 
-**Índice:** único sobre `email`.
+**Índice:** único sobre `email`. **Pendiente de implementar:** al añadir la anonimización se convertirá en índice parcial, excluyendo las cuentas anonimizadas, para que varias anonimizaciones no choquen por el correo.
 
 ### 3.2 `tutores`
 
@@ -62,10 +62,11 @@ Perfil de un adulto responsable de uno o más socios.
 | `nombre`, `apellidos`, `telefono` | string | |
 | `dni` | string | **Por revisar** (ver sección 6). |
 | `direccion` | objeto | **Por revisar.** |
-| `activo` | boolean | |
 | `createdAt`, `updatedAt` | date | |
 
 La relación tutor-socio **no** se guarda aquí. Vive en `socios.tutores`.
+
+Tampoco hay `activo` en el perfil: la revocación se gestiona solo con `usuarios.activo`, para no tener dos banderas que puedan contradecirse.
 
 ### 3.3 `socios`
 
@@ -112,7 +113,7 @@ Periodo en el que un socio pertenece a una sección. Un socio puede tener varias
 
 **Validación:** `fechaFin >= fechaInicio` (en el servicio).
 
-**Índice único parcial:** sobre `{socioId, seccionId}`, con filtro para asignaciones abiertas. **A comprobar** en la documentación de la versión de MongoDB que usemos, porque no está verificado que el filtro con `fechaFin: null` funcione como esperamos.
+**Índice único parcial:** sobre `{socioId, seccionId}` con `partialFilterExpression: { fechaFin: null }`. **Verificado** en MongoDB 9.0.2: `getIndexes()` devuelve `unique: true` y ese filtro; cubre tanto `fechaFin: null` como el campo ausente. Los cuatro casos de inserción confirmaron que solo falla el duplicado de socio+sección abiertos.
 
 ### 3.6 `auditoria_seccion`
 
@@ -170,7 +171,23 @@ Pendiente: relación con la ronda (ver 3.10).
 
 ### 3.9 `invitaciones`
 
-**Pendiente de diseñar.** Lo acordado: el admin genera un enlace de un solo uso y caducidad corta, ligado a una ficha de socio (`socioId`). El enlace se guarda hasheado. Cada tutor necesita su propia invitación.
+**Diseñado.** El admin genera un enlace de un solo uso y caducidad corta, ligado a una ficha de socio. Cada tutor necesita su propia invitación. El token viaja en el fragmento del enlace y solo se guarda su SHA-256.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `_id` | ObjectId | |
+| `socioId` | ObjectId → socios | La invitación decide el socio; el cliente nunca lo elige. |
+| `tokenHash` | string | SHA-256 del token de 256 bits. Único. |
+| `emailDestino` | string \| null | |
+| `estado` | enum | `pendiente`, `usada`, `expirada`, `cancelada`. |
+| `creadoPor` | ObjectId → usuarios | Admin que generó la invitación. |
+| `expiraEn` | date | |
+| `intentosFallidos` | number | Contador de contraseñas incorrectas. Al llegar a 5, `estado` pasa a `cancelada` y hay que regenerar la invitación. |
+| `usadaEn` | date \| null | |
+| `usuarioVinculadoId` | ObjectId → usuarios \| null | La cuenta que reclamó; en el segundo hijo la cuenta ya existía. |
+| `createdAt`, `updatedAt` | date | |
+
+**Índice:** único sobre `tokenHash`.
 
 ### 3.10 `rondas`
 
@@ -199,6 +216,38 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-15 | Las faltas se registran en `inscripciones`. Solo se muestran al admin, sin bloqueo automático. | Un bloqueo por faltas es una decisión humana. |
 | D-16 | Los datos médicos quedan fuera del MVP. | Son categoría especial de datos y de menores. Requieren un bloque de seguridad propio. |
 | D-17 | Las acampadas se cobran por actividad, no por estado de socio. | Tienen pago propio. |
+| D-18 | La cuenta de socio se anonimiza solo a petición del interesado. | La anonimización no es automática: la pide quien tiene derecho sobre el dato. |
+| D-19 | Si la cuenta es tutor de un socio activo, no se anonimiza: solo cambia el rol a `familia` y se mantiene el correo. | La familia conserva la visibilidad mientras exista la relación. |
+| D-20 | Los datos del socio dado de baja se conservan un mes, para tramitar la baja en otras estructuras. Después se borran o se anonimizan. | Plazo administrativo temporal, no conservación indefinida. |
+| D-21 | Al causar baja, el socio pierde el acceso a su propia ficha. La familia conserva la visibilidad por la relación tutor-socio. | La baja revoca el acceso propio, no el vínculo familiar. |
+| D-22 | La familia ve las inscripciones del socio hasta la fecha de la baja. El criterio (inscripción o actividad) está pendiente. | La regla de visibilidad está acordada; el corte exacto sigue abierto. |
+| D-23 | Contraseñas con Argon2id. | Recomendación OWASP; probado en Windows con binario precompilado. |
+| D-24 | Token de invitación de 256 bits, guardado como SHA-256 del token, y enviado en el fragmento del enlace. | El token no debe aparecer en logs ni en el `Referer`; el hash evita leer tokens válidos desde la BD. |
+| D-25 | Solo se puede reclamar una invitación de tutor con una cuenta de rol `familia`. | Un adulto no debe usar cuentas con otros permisos para vincularse a un socio. |
+| D-26 | Cinco contraseñas incorrectas cancelan la invitación; el contador se incrementa en una operación atómica fuera de la transacción. | Evita probar contraseñas sin límite con un enlace válido. |
+| D-27 | La ruta de reclamo aplica límite de peticiones por IP y por correo (complementario al contador). | Mitiga automatización; en MVP es en memoria y por proceso. |
+| D-28 | Con el correo nuevo en carrera, el servidor responde `CONFLICTO_RECLAMO` (409) y el cliente reintenta. No hay reintento interno. El reintento usa la **misma invitación** del cliente, que vuelve a `pendiente` al revertirse la transacción fallida. | Flujo explícito y observable; evita una segunda transacción oculta. |
+
+Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
+
+Nota de seguridad (puntos 1, 2 y 5): la contraseña se verifica **antes** de comprobar `activo` y `rol`, con un único mensaje para quien no la conoce. Cinco fallos cancelan la invitación. El incremento y la cancelación ocurren en **un pipeline atómico** dentro del mismo `findOneAndUpdate`, para que dos fallos concurrentes no se salten el umbral; se escriben fuera de la transacción a propósito, para que persistan aunque la petición falle. La ruta añade un límite complementario de 20 peticiones/15 min por IP y 10/15 min por correo. `INVITACION_NO_VALIDA` y `CUENTA_NO_VINCULABLE` usan el mismo código HTTP (409) para no distinguir estados.
+
+Contrato de errores para el frontend (el código importa; el HTTP no basta):
+
+| Código | HTTP | ¿Reintentar? | Acción cliente |
+|---|---:|---|---|
+| `CONFLICTO_RECLAMO` | 409 | Sí, misma invitación | Reintentar: la invitación de esta petición volvió a `pendiente` al revertirse la tx. No aplica a una invitación ya consumida por otro reclamo correcto. |
+| `INVITACION_NO_VALIDA` | 409 | No | Pedir una invitación nueva al admin. |
+| `CREDENCIALES_NO_VALIDAS` | 401 | No con la misma contraseña | Mostrar error y dejar corregir la contraseña. |
+| `CUENTA_NO_VINCULABLE` | 409 | No | La cuenta autenticada no puede usarse para esta invitación (rol/estado). |
+| `SOCIO_NO_DISPONIBLE` | 409 | No | El socio no existe o está de baja. |
+| `DATOS_INVALIDOS` | 400 | No | Corregir datos de entrada. |
+| `DEMASIADAS_SOLICITUDES` | 429 | Más tarde | Esperar y reintentar. |
+| `ERROR_INTERNO` | 500 | Solo si es transitorio | Error inesperado. |
+
+Trade-offs anotados: el límite **por correo** permite una denegación de servicio dirigida (alguien puede agotar el cupo de una familia real usando un correo ajeno); se acepta para el MVP y se mitiga al pasar a Redis. El umbral de 5 está en código, así que cambiarlo altera el comportamiento de invitaciones antiguas; se acepta para el MVP (si cambia, habría que migrar o guardar el umbral en la invitación). La respuesta a un fallo depende de que la invitación siga viva: si se canceló o caducó entre el filtro previo y el contador, se devuelve `INVITACION_NO_VALIDA`. Es aceptable porque quien tiene el enlace ya sabe que existe.
+
+Sobre el reintento de `withTransaction`: si un error transitorio aborta antes del commit, MongoDB revierte **todas** las escrituras de la tentativa y el driver vuelve a ejecutar el callback desde el principio; por eso la segunda ejecución vuelve a encontrar la invitación `pendiente`. Eso está probado con un failpoint que hace fallar el primer `findAndModify` con `WriteConflict (112)`: la segunda ejecución terminó OK y la invitación quedó `usada` y vinculada. El caso `UnknownTransactionCommitResult` (el driver reintenta solo el commit, no el callback) no está demostrado aquí con failpoint; es el comportamiento documentado del driver, pero conviene probarlo antes de darlo por cerrado.
 
 ---
 
@@ -212,19 +261,30 @@ Pendiente: relación con la ronda (ver 3.10).
 | Custodia y acceso de tutores | El admin puede revocar el acceso de un tutor. Falta definir los casos reales. | Junta |
 | Cuotas, pagos y seguro | Módulo completo. Se diseña más adelante. | Junta |
 | Cobro de cancelaciones | Regla según `fechaConfirmacion` frente a `fechaCancelacion`. | Junta |
-| Inscripciones tras una baja | Se cancelan o se avisa al responsable. Pendiente de decidir. | Junta |
+| Inscripciones futuras tras una baja | `cancelada` o un estado nuevo como `no_asistira`. | Junta |
 | Faltas justificadas | Si es un valor propio de `asistencia`. | Responsables |
 | Permisos del socio en prueba | Lista exacta de lo que puede hacer. | Junta |
 | Concurrencia | Qué pasa si dos admins mueven al mismo socio a la vez. | Equipo técnico |
 | Ronda | Modelo completo y relación con actividades. | Junta |
-| Invitaciones | Campos, caducidad y ciclo de vida. | Equipo técnico |
+| Invitaciones | Diseño y endpoint de reclamación cerrados; queda la prueba de concurrencia y el límite de peticiones en producción. | Equipo técnico |
 | Actividad multi-sección | Creación conjunta desde responsables. Pospuesto. | Junta |
+| Verificación de correo | Diferida. Condición para no diferir más: **no cargar datos reales de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y el admin lo ve en la ficha. Deuda técnica con esa condición escrita, no un «ya lo haremos». | Producto / Junta |
+| Recuperación de contraseña | Mientras no exista la verificación, no puede depender del correo como única prueba de identidad. No cerrado: decidir cómo se resuelve. | Equipo técnico + Producto |
+| `autoIndex` en producción | Desactivar y crear los índices con migración / `syncIndexes()` antes de arrancar. Crearlos sobre colecciones grandes durante el arranque puede bloquear. No cambiar en el MVP. | Equipo técnico (despliegue) |
+| Criterio de visibilidad (D-22) | ¿La familia ve hasta la fecha de inscripción o hasta la fecha de la actividad? | Junta / Responsables |
+| Política pública vs modelo | Quitar Google como acceso, apellidos y fecha de nacimiento, y fijar el plazo de conservación. | Junta / protección de datos |
+| Coordinadores y protección de menores | Quién es el responsable de protección de menores y qué ve cada monitor. | Junta |
+| Cuenta de tutor ya vinculada | Cerrado en esta revisión: consumir la invitación y devolver `yaVinculado: true`. | Equipo técnico |
+| Dos invitaciones, mismo correo nuevo | Cerrado y probado en replica set: la transacción perdedora se revierte, su invitación vuelve a `pendiente` y responde `CONFLICTO_RECLAMO` (mismo código para el choque detectado en la tx y para el duplicado `E11000`); el cliente debe reintentar y el reintento toma la rama de cuenta existente y termina OK. Decisión MVP: **reintenta el cliente**, no el servidor, para mantener la lógica explícita. | Equipo técnico |
+| Límite de peticiones en producción | Sustituir el contador en memoria por Redis y configurar `trust proxy` si hay reverse proxy. Tener presente el riesgo de denegación de servicio dirigida por correo. | Equipo técnico (despliegue) |
 
 ---
 
 ## 6. Riesgos y notas
 
 - **Transacciones:** los cambios de sección necesitan un replica set. El `docker-compose.yml` actual levanta un nodo standalone. Hay que cambiarlo antes de implementar los movimientos.
-- **Índices parciales:** los dos índices únicos parciales (asignaciones e inscripciones) están marcados como "a comprobar". Verifica el filtro en la versión de MongoDB que uses antes de darlos por buenos.
-- **Privacidad:** la política pública del grupo contradice parte del modelo (Google como acceso, apellidos, fecha de nacimiento). Hay que alinear una de las dos cosas antes de poner la plataforma en uso.
+- **Índices parciales:** el de `asignaciones_seccion` está verificado en MongoDB 9.0.2 (`unique: true` y `partialFilterExpression: { fechaFin: null }`). El de `inscripciones` sigue **a comprobar** con el mismo criterio.
+- **Privacidad:** la política pública del grupo contradice parte del modelo (Google como acceso, apellidos, fecha de nacimiento y plazo de conservación). Hay que alinear una de las dos cosas antes de poner la plataforma en uso.
 - **Datos de menores:** cualquier campo libre es una puerta para datos de salud. Por eso no hay campos de texto libre en el MVP salvo los que se validan.
+- **Verificación de correo:** diferida con una condición: **no cargar ningún dato real de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y visible para el admin. Es deuda técnica condicionada, no un «ya lo haremos».
+- **`autoIndex`:** desactivarlo en producción y crear los índices en un paso de despliegue (`syncIndexes()` o migración). No cambiar en el MVP.

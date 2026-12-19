@@ -51,6 +51,9 @@ The Angular workspace is at the repository root, so `ng serve` also works when s
 ## Decisions and next steps
 
 - Decision: modular monolith with clear module boundaries. Microservices were considered and deferred; see the ADR.
+- **D-31 — Sesiones:** en un login correcto se crea un documento en `sesiones` solo después de verificar la contraseña y que la cuenta esté activa. La cookie `sid` contiene el token aleatorio de 256 bits en claro; en BD se guarda solo su hash SHA-256. La sesión se persiste antes de emitir `Set-Cookie` y responder: si falla la escritura, el login devuelve 500 sin cookie. Caduca a las 24 horas y no se renueva. Normalmente se registra la IP cuando está disponible (campo opcional, máximo 45 caracteres) y el user agent si se envía (máximo 255). El middleware de rutas protegidas debe comprobar en cada petición que la sesión siga vigente, no esté revocada y que el usuario siga activo; así, desactivar una cuenta tendrá efecto en la siguiente petición protegida. Si la sesión se guarda pero falla el envío de la respuesta al cliente, puede quedar una sesión huérfana hasta caducar; sin el token no se puede usar.
+- **Configuración de firma:** no se valida un secreto de firma en producción porque las sesiones ya no se firman. La guarda de arranque vigente rechaza `PUBLIC_URL` HTTPS con `NODE_ENV` distinto de `production`, para asegurar que la cookie use `Secure`.
+- **Pendiente de privacidad:** actualizar la política para indicar que se guardan IP y user agent en sesiones y definir su plazo de conservación.
 - Next: domain models and endpoints, API integration in the web app, automated tests.
 
 ## API error codes (reclamo de invitación)
@@ -78,7 +81,7 @@ Nota: un E11000 de otro índice (p. ej. `tutores.usuarioId`) **no** se mapea a 4
 
 **Orden de comprobación:** 1) validar entrada; 2) buscar cuenta; 3) verificar contraseña (con argon2 también si la cuenta no existe); 4) si la contraseña es correcta, comprobar `activo`. Nunca se revela el estado de la cuenta a quien no acierta la contraseña.
 
-**Logout:** `POST /api/auth/logout` borra la cookie. Sesión sin estado en servidor: una copia robada sigue siendo válida hasta caducar. Limitación aceptada para el MVP.
+**Logout:** `POST /api/auth/logout` borra la cookie. El marcado de `revocadaEn` en BD queda pendiente de implementar junto con la autenticación de rutas protegidas.
 
 **Limitación conocida:** el tiempo de respuesta difiere ligeramente según exista la cuenta, aunque ambos casos ejecutan argon2. Aceptada, igual que en el reclamo.
 

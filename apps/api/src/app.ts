@@ -1,7 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import express from "express";
 import { env } from "./config/env.js";
-import { login } from "./servicios/login.js";
+import { DURACION_SESION_MS, login } from "./servicios/login.js";
 import { AppError, reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 
 export const app = express();
@@ -9,36 +8,6 @@ export const app = express();
 app.use(express.json());
 
 const SESION_COOKIE = "sid";
-const SESION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-
-type SesionPayload = { sub: string; email: string; rol: string; exp: number };
-
-function base64url(valor: string): string {
-  return Buffer.from(valor, "utf8").toString("base64url");
-}
-
-function firmarSesion(payload: SesionPayload): string {
-  const cuerpo = base64url(JSON.stringify(payload));
-  const firma = createHmac("sha256", env.SESSION_SECRET).update(cuerpo).digest("base64url");
-  return `${cuerpo}.${firma}`;
-}
-
-function verificarSesion(token: string): SesionPayload | null {
-  const [cuerpo, firma] = token.split(".");
-  if (!cuerpo || !firma) return null;
-  const esperada = createHmac("sha256", env.SESSION_SECRET).update(cuerpo).digest("base64url");
-  const a = Buffer.from(firma);
-  const b = Buffer.from(esperada);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  try {
-    const payload = JSON.parse(Buffer.from(cuerpo, "base64url").toString("utf8")) as SesionPayload;
-    if (typeof payload.exp !== "number" || Date.now() >= payload.exp) return null;
-    if (typeof payload.sub !== "string" || typeof payload.email !== "string" || typeof payload.rol !== "string") return null;
-    return payload;
-  } catch {
-    return null;
-  }
-}
 
 function opcionesCookieSesion() {
   return {
@@ -48,7 +17,7 @@ function opcionesCookieSesion() {
     secure: env.NODE_ENV === "production",
     sameSite: "strict" as const,
     path: "/",
-    maxAge: SESION_MAX_AGE_MS,
+    maxAge: DURACION_SESION_MS,
   };
 }
 
@@ -115,15 +84,12 @@ app.post("/api/invitaciones/reclamar", async (req, res) => {
 
 app.post("/api/auth/login", async (req, res) => {
   try {
-    const resultado = await login(req.body);
-    const payload: SesionPayload = {
-      sub: String(resultado.usuario._id),
-      email: resultado.usuario.email,
-      rol: resultado.usuario.rol,
-      exp: Date.now() + SESION_MAX_AGE_MS,
-    };
-    res.cookie(SESION_COOKIE, firmarSesion(payload), opcionesCookieSesion());
-    res.status(200).json(resultado);
+    const resultado = await login(req.body, {
+      ip: req.ip ?? req.socket.remoteAddress ?? null,
+      userAgent: req.get("user-agent") ?? null,
+    });
+    res.cookie(SESION_COOKIE, resultado.tokenSesion, opcionesCookieSesion());
+    res.status(200).json({ usuario: resultado.usuario });
   } catch (err) {
     if (err instanceof AppError) {
       res.status(err.httpStatus).json({ code: err.code, message: err.message });
@@ -135,10 +101,7 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 app.post("/api/auth/logout", (_req, res) => {
-  // Borra la cookie. Sesión stateless: un token ya copiado sigue válido hasta expirar.
+  // La revocación en BD se añadirá junto con la autenticación de rutas protegidas.
   res.clearCookie(SESION_COOKIE, { ...opcionesCookieSesion(), maxAge: undefined });
   res.status(204).end();
 });
-
-// Exportado para tests que necesiten verificar forma de la cookie sin exponer secretos.
-export const __test = { verificarSesion, SESION_COOKIE };

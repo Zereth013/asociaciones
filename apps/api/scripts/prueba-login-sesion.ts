@@ -10,6 +10,7 @@ import { Usuario } from "../src/models/usuario.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
 const NOMBRE_COOKIE = "sid";
+const MENSAJE_FALLO_CREATE = "Fallo de prueba al persistir la sesión";
 const USER_AGENT = "prueba-login-sesion/1.0".padEnd(300, "x");
 const PASSWORD = randomBytes(24).toString("base64url");
 const EMAIL = `sesion-${randomBytes(4).toString("hex")}@ejemplo.com`;
@@ -145,13 +146,16 @@ async function probarFalloCreacionSesion(): Promise<void> {
     rol: "familia",
     activo: true,
   });
-  const sesionesAntes = await Sesion.countDocuments();
+  const sesionesAntes = await db.collection("sesiones").countDocuments();
+  assert.equal(sesionesAntes, 0, "el caso de fallo comienza sin sesiones");
   const descriptorCreate = Object.getOwnPropertyDescriptor(Sesion, "create");
+  let createFueInvocado = false;
   Object.defineProperty(Sesion, "create", {
     configurable: true,
     writable: true,
     value: async () => {
-      throw new Error("Fallo de prueba al persistir la sesión");
+      createFueInvocado = true;
+      throw new Error(MENSAJE_FALLO_CREATE);
     },
   });
 
@@ -170,12 +174,21 @@ async function probarFalloCreacionSesion(): Promise<void> {
     }
   }
 
-  const cuerpo = (await respuesta.json()) as Record<string, unknown>;
+  const cuerpoTexto = await respuesta.text();
+  const cuerpo = JSON.parse(cuerpoTexto) as Record<string, unknown>;
   assert.equal(respuesta.status, 500);
+  assert.equal(createFueInvocado, true, "el fallo se inyectó en Sesion.create");
   assert.equal(cuerpo.code, "ERROR_INTERNO");
+  assert.equal(cuerpo.message, "Error interno");
+  assert.equal(cuerpoTexto.includes(MENSAJE_FALLO_CREATE), false, "la respuesta no filtra el error interno");
   assert.deepStrictEqual(respuesta.headers.getSetCookie(), []);
-  assert.equal(sesionesAntes, 0);
-  assert.equal(await Sesion.countDocuments({ usuarioId: usuario._id }), 0);
+  const sesionesDespues = await db.collection("sesiones").countDocuments();
+  assert.equal(sesionesDespues, sesionesAntes, "el fallo no añadió documentos a sesiones");
+  assert.equal(
+    await db.collection("sesiones").countDocuments({ usuarioId: usuario._id }),
+    0,
+    "no quedó sesión para el usuario",
+  );
 }
 
 try {

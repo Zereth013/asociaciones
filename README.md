@@ -48,3 +48,12 @@ The API listens on `http://localhost:3000` and the web app on `http://localhost:
 
 - Decision: modular monolith with clear module boundaries. Microservices were considered and deferred; see the ADR.
 - Next: domain models and endpoints, API integration in the web app, automated tests.
+
+## API error codes (reclamo de invitación)
+
+| Código | HTTP | ¿Reintentar? | Significado |
+| --- | ---: | --- | --- |
+| `CONFLICTO_RECLAMO` | 409 | Sí | La transacción perdió una carrera por la invitación/cuenta (caso reintentable). El cliente reintenta con la misma invitación. |
+| `CORREO_DUPLICADO` | 409 | Sí | E11000 en `usuarios.email` (dos transacciones intentaron crear la misma cuenta). Mismo tratamiento para el cliente (reintentar), código distinto para logs/tests. |
+
+Nota: un E11000 de otro índice (p. ej. `tutores.usuarioId`) **no** se mapea a 409: se devuelve `500` (`ERROR_INTERNO`) para no ocultar un hueco de lógica. Se distingue por `err.keyPattern` (objeto del driver), no por el texto del mensaje.

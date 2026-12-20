@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
+import { SESION_COOKIE } from "./config/cookies.js";
 import { env } from "./config/env.js";
 import { Sesion } from "./models/sesiones.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
@@ -10,8 +11,6 @@ export const app = express();
 
 app.use(express.json());
 app.use(cookieParser());
-
-const SESION_COOKIE = "sid";
 
 function opcionesCookieSesion() {
   return {
@@ -107,7 +106,7 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 app.post("/api/auth/logout", async (req, res) => {
-  const token = req.cookies?.sid;
+  const token = req.cookies?.[SESION_COOKIE];
 
   try {
     if (typeof token === "string" && token.length > 0) {

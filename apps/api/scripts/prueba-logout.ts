@@ -3,13 +3,14 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 import type { Types } from "mongoose";
 import { app } from "../src/app.js";
+import { SESION_COOKIE } from "../src/config/cookies.js";
 import { requiereSesion } from "../src/middleware/requiereSesion.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario, type Rol } from "../src/models/usuario.js";
 import { esRequestAutenticado } from "../src/types/autenticacion.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
-const COOKIE = "sid";
+const COOKIE = SESION_COOKIE;
 const RESPUESTA_NO_VALIDA = {
   code: "SESION_NO_VALIDA",
   message: "Sesión no válida",
@@ -93,7 +94,7 @@ function assertCookieBorrada(respuesta: Response, caso: string): void {
   const cookie = leerCookieSet(respuesta, COOKIE);
   assert.ok(cookie, `${caso}: emite Set-Cookie para ${COOKIE}`);
   assert.match(cookie, new RegExp(`^${COOKIE}=`), `${caso}: borra la cookie ${COOKIE}`);
-  // Valor vacío (sid=; o sid="";) y expiración en el pasado.
+  // Valor vacío (nombre=; o nombre="";) y expiración en el pasado.
   assert.match(cookie, new RegExp(`^${COOKIE}=(;|"")`), `${caso}: valor de cookie vacío`);
   assert.match(cookie, /Path=\//i, `${caso}: conserva Path=/`);
   const matchExpires = cookie.match(/Expires=([^;]+)/i);

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
+import { SESION_COOKIE } from "../config/cookies.js";
 import { Sesion } from "../models/sesiones.js";
 import { Usuario } from "../models/usuario.js";
 
@@ -17,7 +18,7 @@ export async function requiereSesion(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const token = req.cookies?.sid;
+  const token = req.cookies?.[SESION_COOKIE];
   if (typeof token !== "string" || token.length === 0) {
     responderSesionNoValida(res);
     return;

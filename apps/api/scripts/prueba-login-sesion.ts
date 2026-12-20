@@ -3,13 +3,14 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 import argon2 from "argon2";
 import mongoose from "mongoose";
+import { SESION_COOKIE } from "../src/config/cookies.js";
 import { env } from "../src/config/env.js";
 import { DURACION_SESION_MS } from "../src/servicios/login.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario } from "../src/models/usuario.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
-const NOMBRE_COOKIE = "sid";
+const NOMBRE_COOKIE = SESION_COOKIE;
 const MENSAJE_FALLO_CREATE = "Fallo de prueba al persistir la sesión";
 const USER_AGENT = "prueba-login-sesion/1.0".padEnd(300, "x");
 const PASSWORD = randomBytes(24).toString("base64url");
@@ -70,7 +71,7 @@ async function probarLoginConSesion(): Promise<void> {
   const cabeceraCookie = respuesta.headers
     .getSetCookie()
     .find((valor) => valor.startsWith(`${NOMBRE_COOKIE}=`));
-  asegurar(cabeceraCookie, "login devuelve Set-Cookie para sid");
+  asegurar(cabeceraCookie, `login devuelve Set-Cookie para ${NOMBRE_COOKIE}`);
   asegurar(/;\s*HttpOnly(?:;|$)/i.test(cabeceraCookie), "cookie HttpOnly");
   asegurar(/;\s*SameSite=Strict(?:;|$)/i.test(cabeceraCookie), "cookie SameSite=Strict");
   asegurar(/;\s*Path=\/(?:;|$)/i.test(cabeceraCookie), "cookie con Path=/");

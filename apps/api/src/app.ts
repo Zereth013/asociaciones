@@ -1,11 +1,15 @@
+import { createHash } from "node:crypto";
 import express from "express";
+import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
+import { Sesion } from "./models/sesiones.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
 import { AppError, reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 
 export const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
 
 const SESION_COOKIE = "sid";
 
@@ -17,7 +21,6 @@ function opcionesCookieSesion() {
     secure: env.NODE_ENV === "production",
     sameSite: "strict" as const,
     path: "/",
-    maxAge: DURACION_SESION_MS,
   };
 }
 
@@ -88,7 +91,10 @@ app.post("/api/auth/login", async (req, res) => {
       ip: req.ip ?? req.socket.remoteAddress ?? null,
       userAgent: req.get("user-agent") ?? null,
     });
-    res.cookie(SESION_COOKIE, resultado.tokenSesion, opcionesCookieSesion());
+    res.cookie(SESION_COOKIE, resultado.tokenSesion, {
+      ...opcionesCookieSesion(),
+      maxAge: DURACION_SESION_MS,
+    });
     res.status(200).json({ usuario: resultado.usuario });
   } catch (err) {
     if (err instanceof AppError) {
@@ -100,8 +106,22 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
-app.post("/api/auth/logout", (_req, res) => {
-  // La revocación en BD se añadirá junto con la autenticación de rutas protegidas.
-  res.clearCookie(SESION_COOKIE, { ...opcionesCookieSesion(), maxAge: undefined });
-  res.status(204).end();
+app.post("/api/auth/logout", async (req, res) => {
+  const token = req.cookies?.sid;
+
+  try {
+    if (typeof token === "string" && token.length > 0) {
+      const tokenHash = createHash("sha256").update(token).digest("hex");
+      await Sesion.updateOne(
+        { tokenHash, revocadaEn: null, expiraEn: { $gt: new Date() } },
+        { $set: { revocadaEn: new Date() } },
+      );
+    }
+  } catch (err) {
+    // El logout nunca falla para el usuario. Pero el fallo debe quedar registrado.
+    console.error("Error revocando sesión en logout:", err);
+  }
+
+  res.clearCookie(SESION_COOKIE, opcionesCookieSesion());
+  res.status(200).end();
 });

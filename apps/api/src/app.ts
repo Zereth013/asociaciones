@@ -3,7 +3,10 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import { SESION_COOKIE } from "./config/cookies.js";
 import { env } from "./config/env.js";
+import { requiereRol } from "./middleware/requiereRol.js";
+import { requiereSesion } from "./middleware/requiereSesion.js";
 import { Sesion } from "./models/sesiones.js";
+import { borrarSeccion } from "./servicios/borrarSeccion.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
 import { AppError, reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 
@@ -124,3 +127,23 @@ app.post("/api/auth/logout", async (req, res) => {
   res.clearCookie(SESION_COOKIE, opcionesCookieSesion());
   res.status(200).end();
 });
+
+app.delete(
+  "/api/secciones/:id",
+  requiereSesion,
+  requiereRol("admin"),
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      await borrarSeccion(Array.isArray(id) ? (id[0] ?? "") : id);
+      res.status(200).end();
+    } catch (err) {
+      if (err instanceof AppError) {
+        res.status(err.httpStatus).json({ code: err.code, message: err.message });
+        return;
+      }
+      console.error("Error borrando sección:", err);
+      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+    }
+  },
+);

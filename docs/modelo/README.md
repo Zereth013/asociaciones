@@ -306,6 +306,7 @@ Nota de histórico: `auditoria_seccion` es inmutable. Una sección que llegó a 
 | Falsabilidad de pruebas de borrado (D-36) | Caso 1: falsable, verificado quitando la guarda (`200 !== 409`). Caso 2 (sin asignaciones, subcasos `seccionDestinoId` y `seccionOrigenId`): falsable, verificado quitando `auditoria_seccion`, `seccionDestinoId` (`2a` falla `200 !== 409`) y `seccionOrigenId` (`2b` falla `200 !== 409`). Caso 7 (punto de sincronización): falsable, pasa con transacción + write-lock en `secciones` durante el alta (`findOneAndUpdate`) y falla sin transacción. | Equipo técnico |
 | Write-lock sobre secciones en el alta | Deuda por contención. Revisar si el volumen crece. | Equipo técnico |
 | Concurrencia DELETE vs PATCH (caso 8) | Pendiente de implementar `PATCH /api/secciones/:id`. | Equipo técnico |
+| Hook de sincronización en `src/servicios/` | `borrarSeccion.hooks-test.ts` se mantiene en `src/servicios/` como excepción consciente (se compila en `dist/`, con valor `undefined` en producción y sin importarse el setter desde `app.ts` ni otros módulos de producción). Si se quiere excluir del build más adelante, pasará a inyectarse como parámetro opcional en `borrarSeccion`. | Equipo técnico |
 
 ---
 

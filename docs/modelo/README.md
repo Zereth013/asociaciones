@@ -273,6 +273,17 @@ Nota de concurrencia: una transacción de MongoDB **no bloquea lecturas externas
 
 Nota de histórico: `auditoria_seccion` es inmutable. Una sección que llegó a tener un evento, aunque la asignación esté cerrada y el evento sea antiguo, **nunca** se borra: siempre cuenta como referencia. Es la regla querida, no un descuido. Solo se borran las secciones creadas por error y sin uso; para el resto, se desactivan.
 
+### Contrato: `PATCH /api/secciones/:id`
+
+- `requiereSesion` + `requiereRol("admin")`
+- Cuerpo (Zod `.strict()`, al menos un campo): `nombre` (`string`, `trim`, `1..80`), `descripcion` (`string | null`, `trim`, max `500`), `activa` (`boolean`). Rechaza `orden` (D-35), `responsableIds` y cualquier otro campo no permitido (`400 DATOS_INVALIDOS`).
+- `200`: devuelve la sección actualizada (sin cambios en `responsableIds`).
+- `400 DATOS_INVALIDOS`: cuerpo inválido, vacío o con campos no permitidos.
+- `404 SECCION_NO_ENCONTRADA`: id no válido o inexistente.
+- `403 ROL_NO_AUTORIZADO`: no es admin.
+
+Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (es una sola escritura sobre un único documento). La concurrencia con `DELETE` se resuelve por la atomicidad de `findOneAndUpdate` frente a `deleteOne` (verificado en `prueba-actualizar-seccion.ts`, caso 9, en ambos órdenes).
+
 ---
 
 ## 5. Pendientes y responsable de decidir
@@ -305,7 +316,7 @@ Nota de histórico: `auditoria_seccion` es inmutable. Una sección que llegó a 
 | Borrado de sección con actividad (D-36) | Caso 3 (actividad): pendiente del modelo `actividades`. La consulta a `actividades` en `tieneReferencias` no tiene prueba con datos todavía (solo está comprobado que no falla con la colección vacía). | Equipo técnico |
 | Falsabilidad de pruebas de borrado (D-36) | Caso 1: falsable, verificado quitando la guarda (`200 !== 409`). Caso 2 (sin asignaciones, subcasos `seccionDestinoId` y `seccionOrigenId`): falsable, verificado quitando `auditoria_seccion`, `seccionDestinoId` (`2a` falla `200 !== 409`) y `seccionOrigenId` (`2b` falla `200 !== 409`). Caso 7 (punto de sincronización): falsable, pasa con transacción + write-lock en `secciones` durante el alta (`findOneAndUpdate`) y falla sin transacción. | Equipo técnico |
 | Write-lock sobre secciones en el alta | Deuda por contención. Revisar si el volumen crece. | Equipo técnico |
-| Concurrencia DELETE vs PATCH (caso 8) | Pendiente de implementar `PATCH /api/secciones/:id`. | Equipo técnico |
+| Concurrencia DELETE vs PATCH (caso 8) | Verificado en `prueba-actualizar-seccion.ts` (caso 9, ambos órdenes con puntos de sincronización): `PATCH` antes de `DELETE` o `DELETE` antes de `PATCH` mantienen el estado consistente (`PATCH` tras `DELETE` responde `404`). | Equipo técnico |
 | Hook de sincronización en `src/servicios/` | `borrarSeccion.hooks-test.ts` se mantiene en `src/servicios/` como excepción consciente (se compila en `dist/`, con valor `undefined` en producción y sin importarse el setter desde `app.ts` ni otros módulos de producción). Si se quiere excluir del build más adelante, pasará a inyectarse como parámetro opcional en `borrarSeccion`. | Equipo técnico |
 
 ---

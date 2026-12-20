@@ -6,6 +6,7 @@ import { env } from "./config/env.js";
 import { requiereRol } from "./middleware/requiereRol.js";
 import { requiereSesion } from "./middleware/requiereSesion.js";
 import { Sesion } from "./models/sesiones.js";
+import { actualizarSeccion } from "./servicios/actualizarSeccion.js";
 import { borrarSeccion } from "./servicios/borrarSeccion.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
 import { AppError, reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
@@ -143,6 +144,29 @@ app.delete(
         return;
       }
       console.error("Error borrando sección:", err);
+      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+    }
+  },
+);
+
+app.patch(
+  "/api/secciones/:id",
+  requiereSesion,
+  requiereRol("admin"),
+  async (req, res) => {
+    try {
+      const id = req.params.id;
+      const seccion = await actualizarSeccion(
+        Array.isArray(id) ? (id[0] ?? "") : id,
+        req.body,
+      );
+      res.status(200).json(seccion);
+    } catch (err) {
+      if (err instanceof AppError) {
+        res.status(err.httpStatus).json({ code: err.code, message: err.message });
+        return;
+      }
+      console.error("Error actualizando sección:", err);
       res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
     }
   },

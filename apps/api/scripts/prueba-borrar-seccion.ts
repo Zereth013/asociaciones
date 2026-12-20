@@ -8,6 +8,7 @@ import { AsignacionSeccion } from "../src/models/asignacionSeccion.js";
 import { Seccion } from "../src/models/seccion.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario, type Rol } from "../src/models/usuario.js";
+import { establecerHookAntesDeBorrar } from "../src/servicios/borrarSeccion.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
 const { db, dbName } = await conectarBdPruebas();
@@ -119,36 +120,65 @@ async function probarSeccionConAsignacionAbierta(): Promise<void> {
   console.log("OK 1 - sección con asignación abierta -> 409 SECCION_CON_HISTORIAL");
 }
 
-// 2) Sección con evento de auditoría y asignación cerrada -> 409, y la sección existe después.
-async function probarSeccionConAuditoriaYAsignacionCerrada(): Promise<void> {
+// 2) Sección con evento de auditoría (sin asignaciones) -> 409, y la sección existe después.
+async function probarSeccionConAuditoriaSinAsignaciones(): Promise<void> {
+  // 2a) Evento con seccionDestinoId (traslado de entrada o alta).
   await limpiarEstado();
-  const admin = await crearIdentidad("admin");
-  const seccionId = await crearSeccion();
+  const adminDestino = await crearIdentidad("admin");
+  const seccionDestinoId = await crearSeccion();
 
-  await AsignacionSeccion.create({
+  await db.collection("auditoria_seccion").insertOne({
     socioId: new mongoose.Types.ObjectId(),
-    seccionId,
-    fechaInicio: new Date(Date.now() - 200 * 24 * 60 * 60 * 1000),
-    fechaFin: new Date(Date.now() - 190 * 24 * 60 * 60 * 1000),
+    tipo: "alta",
+    seccionOrigenId: null,
+    seccionDestinoId,
+    asignacionCerradaId: null,
+    asignacionAbiertaId: new mongoose.Types.ObjectId(),
+    motivo: "inscripcion_nueva",
+    creadoPor: adminDestino.usuarioId,
+    fechaEvento: new Date(Date.now() - 190 * 24 * 60 * 60 * 1000),
   });
+
+  await assertErrorJson(
+    await pedirDelete(seccionDestinoId.toString(), adminDestino.token),
+    409,
+    "SECCION_CON_HISTORIAL",
+    "2a) auditoría solo con seccionDestinoId",
+  );
+  assert.ok(
+    await Seccion.findById(seccionDestinoId).lean(),
+    "2a) auditoría seccionDestinoId: la sección sigue existiendo",
+  );
+
+  // 2b) Evento con seccionOrigenId (traslado de salida o baja).
+  await limpiarEstado();
+  const adminOrigen = await crearIdentidad("admin");
+  const seccionOrigenId = await crearSeccion();
+
   await db.collection("auditoria_seccion").insertOne({
     socioId: new mongoose.Types.ObjectId(),
     tipo: "baja",
-    seccionOrigenId: seccionId,
+    seccionOrigenId,
     seccionDestinoId: null,
     asignacionCerradaId: new mongoose.Types.ObjectId(),
     asignacionAbiertaId: null,
     motivo: null,
-    creadoPor: admin.usuarioId,
+    creadoPor: adminOrigen.usuarioId,
     fechaEvento: new Date(Date.now() - 190 * 24 * 60 * 60 * 1000),
   });
 
-  const respuesta = await pedirDelete(seccionId.toString(), admin.token);
-  await assertErrorJson(respuesta, 409, "SECCION_CON_HISTORIAL", "2) auditoría y asignación cerrada");
+  await assertErrorJson(
+    await pedirDelete(seccionOrigenId.toString(), adminOrigen.token),
+    409,
+    "SECCION_CON_HISTORIAL",
+    "2b) auditoría solo con seccionOrigenId",
+  );
+  assert.ok(
+    await Seccion.findById(seccionOrigenId).lean(),
+    "2b) auditoría seccionOrigenId: la sección sigue existiendo",
+  );
 
-  const seccion = await Seccion.findById(seccionId).lean();
-  assert.ok(seccion, "2) auditoría y asignación cerrada: la sección sigue existiendo");
-  console.log("OK 2 - sección con auditoría y asignación cerrada -> 409 SECCION_CON_HISTORIAL");
+  console.log("OK 2 - auditoría sin asignaciones (destino y origen) -> 409 SECCION_CON_HISTORIAL");
 }
 
 // 3) Sección con actividad -> PENDIENTE del modelo de actividades.
@@ -249,8 +279,12 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     const session = await mongoose.startSession();
     try {
       await session.withTransaction(async (tx) => {
-        // Comprueba que la sección existe en la misma transacción antes de asignar.
-        const seccion = await Seccion.findById(seccionId).session(tx).lean();
+        // Toma write-lock sobre la sección en la misma transacción para evitar write skew con DELETE.
+        const seccion = await Seccion.findOneAndUpdate(
+          { _id: seccionId },
+          { $set: { updatedAt: new Date() } },
+          { session: tx },
+        ).lean();
         if (!seccion) throw new Error("SECCION_NO_ENCONTRADA");
         await AsignacionSeccion.create(
           [{ socioId, seccionId, fechaInicio: new Date(), fechaFin: null }],
@@ -265,10 +299,32 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     }
   };
 
-  const [resDelete, resAlta] = await Promise.all([
-    pedirDelete(seccionId.toString(), admin.token),
-    altaAsignacion(),
-  ]);
+  let marcarLlegoAlHueco!: () => void;
+  const llegoAlHueco = new Promise<void>((resolve) => {
+    marcarLlegoAlHueco = resolve;
+  });
+  let desbloquearBorrado!: () => void;
+  const continuarBorrado = new Promise<void>((resolve) => {
+    desbloquearBorrado = resolve;
+  });
+
+  // Punto de sincronización: pausar DELETE justo después de tieneReferencias y antes de deleteOne.
+  establecerHookAntesDeBorrar(async () => {
+    marcarLlegoAlHueco();
+    await continuarBorrado;
+  });
+
+  let resDelete: Response;
+  let resAlta: "ok" | "fallo";
+  try {
+    const promesaDelete = pedirDelete(seccionId.toString(), admin.token);
+    await llegoAlHueco;
+    resAlta = await altaAsignacion();
+    desbloquearBorrado();
+    resDelete = await promesaDelete;
+  } finally {
+    establecerHookAntesDeBorrar(undefined);
+  }
 
   const seccionDespues = await Seccion.findById(seccionId).lean();
   const asignacionesDespues = await AsignacionSeccion.countDocuments({ seccionId });
@@ -317,7 +373,7 @@ try {
   await arrancarApp();
 
   await probarSeccionConAsignacionAbierta();
-  await probarSeccionConAuditoriaYAsignacionCerrada();
+  await probarSeccionConAuditoriaSinAsignaciones();
   await probarSeccionConActividad();
   await probarSeccionVacia();
   await probarInexistenteEIdInvalido();

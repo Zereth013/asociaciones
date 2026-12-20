@@ -13,6 +13,14 @@ const NO_ENCONTRADA = new AppError(
   "No se encontró la sección",
 );
 
+type HookAntesDeBorrar = (seccionId: Types.ObjectId) => Promise<void>;
+let hookAntesDeBorrar: HookAntesDeBorrar | undefined;
+
+/** Solo para pruebas de concurrencia deterministas: pausa entre guarda y borrado. */
+export function establecerHookAntesDeBorrar(hook?: HookAntesDeBorrar): void {
+  hookAntesDeBorrar = hook;
+}
+
 /**
  * Comprueba si la sección tiene referencias en asignaciones, auditoría,
  * actividades o inscripciones dentro de la misma sesión transaccional (D-36).
@@ -65,6 +73,8 @@ export async function borrarSeccion(id: string): Promise<void> {
       if (!seccion) throw NO_ENCONTRADA;
 
       if (await tieneReferencias(seccionId, tx)) throw CON_HISTORIAL;
+
+      if (hookAntesDeBorrar) await hookAntesDeBorrar(seccionId);
 
       const resultado = await Seccion.deleteOne({ _id: seccionId }, { session: tx });
       if (resultado.deletedCount !== 1) {

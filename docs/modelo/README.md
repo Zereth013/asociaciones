@@ -229,6 +229,7 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-28 | Con el correo nuevo en carrera, el servidor responde `CONFLICTO_RECLAMO` (409) y el cliente reintenta. No hay reintento interno. El reintento usa la **misma invitación** del cliente, que vuelve a `pendiente` al revertirse la transacción fallida. | Flujo explícito y observable; evita una segunda transacción oculta. |
 | D-29 | Sesión por cookie `httpOnly`, `Secure`, `SameSite=Strict`, 24 horas sin renovación. | El token no es accesible desde JavaScript, reduciendo el robo por XSS. |
 | D-30 | Mensaje genérico para credenciales incorrectas. Estado de la cuenta solo a quien acierta la contraseña. | No revelar existencia/estado de la cuenta a quien no la prueba. |
+| D-33 | El control por sección de un responsable se resuelve en el servicio que gestiona el recurso, consultando `secciones.responsableIds` para el `seccionId` de ese recurso. `requiereRol` solo comprueba el rol global. | La sección depende de lo que se pide; un middleware global no puede saberlo y autorizaría de más. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 

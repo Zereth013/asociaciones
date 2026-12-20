@@ -308,8 +308,10 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     desbloquearBorrado = resolve;
   });
 
+  let hookDisparado = false;
   // Punto de sincronización: pausar DELETE justo después de tieneReferencias y antes de deleteOne.
   establecerHookAntesDeBorrar(async () => {
+    hookDisparado = true;
     marcarLlegoAlHueco();
     await continuarBorrado;
   });
@@ -324,7 +326,14 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     resDelete = await promesaDelete;
   } finally {
     establecerHookAntesDeBorrar(undefined);
+    hookDisparado = false;
   }
+
+  // Comprueba en el mismo proceso que el hook volvió a undefined y no se hereda.
+  const otraSeccionId = await crearSeccion();
+  const resSinHook = await pedirDelete(otraSeccionId.toString(), admin.token);
+  assert.equal(resSinHook.status, 200, "7) borrado posterior sin hook debe devolver 200");
+  assert.equal(hookDisparado, false, "7) el hook no debe dispararse tras el reset a undefined");
 
   const seccionDespues = await Seccion.findById(seccionId).lean();
   const asignacionesDespues = await AsignacionSeccion.countDocuments({ seccionId });
@@ -364,6 +373,13 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
   );
 }
 
+// 8) Concurrencia DELETE vs PATCH /api/secciones/:id -> PENDIENTE hasta implementar PATCH.
+async function probarConcurrenciaDeleteYPatch(): Promise<void> {
+  console.log(
+    "PENDIENTE 8 - concurrencia DELETE vs PATCH /api/secciones/:id: pendiente de implementar PATCH",
+  );
+}
+
 try {
   console.log(`BD de pruebas: ${dbName}`);
   await Usuario.init();
@@ -379,6 +395,7 @@ try {
   await probarInexistenteEIdInvalido();
   await probarRolesSinPermiso();
   await probarConcurrenciaDeleteYAltaAsignacion();
+  await probarConcurrenciaDeleteYPatch();
 } catch (err) {
   const mensaje = err instanceof Error ? (err.stack ?? err.message) : String(err);
   console.error(`FALLO - prueba-borrar-seccion\n${mensaje}`);

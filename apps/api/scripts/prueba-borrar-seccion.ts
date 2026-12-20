@@ -8,7 +8,7 @@ import { AsignacionSeccion } from "../src/models/asignacionSeccion.js";
 import { Seccion } from "../src/models/seccion.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario, type Rol } from "../src/models/usuario.js";
-import { establecerHookAntesDeBorrar } from "../src/servicios/borrarSeccion.js";
+import { establecerHookAntesDeBorrar } from "../src/servicios/borrarSeccion.hooks-test.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
 const { db, dbName } = await conectarBdPruebas();

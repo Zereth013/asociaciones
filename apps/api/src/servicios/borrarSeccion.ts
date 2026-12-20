@@ -1,5 +1,6 @@
 import mongoose, { type ClientSession, type Types } from "mongoose";
 import { Seccion } from "../models/seccion.js";
+import { obtenerHookAntesDeBorrar } from "./borrarSeccion.hooks-test.js";
 import { AppError } from "./reclamarInvitacion.js";
 
 const CON_HISTORIAL = new AppError(
@@ -12,13 +13,6 @@ const NO_ENCONTRADA = new AppError(
   404,
   "No se encontró la sección",
 );
-
-// Solo para tests. undefined en producción.
-let hookAntesDeBorrar: (() => Promise<void>) | undefined;
-
-export function establecerHookAntesDeBorrar(fn: (() => Promise<void>) | undefined): void {
-  hookAntesDeBorrar = fn;
-}
 
 /**
  * Comprueba si la sección tiene referencias en asignaciones, auditoría,
@@ -73,7 +67,8 @@ export async function borrarSeccion(id: string): Promise<void> {
 
       if (await tieneReferencias(seccionId, tx)) throw CON_HISTORIAL;
 
-      if (hookAntesDeBorrar) await hookAntesDeBorrar();
+      const hook = obtenerHookAntesDeBorrar();
+      if (hook) await hook();
 
       const resultado = await Seccion.deleteOne({ _id: seccionId }, { session: tx });
       if (resultado.deletedCount !== 1) {

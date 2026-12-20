@@ -108,6 +108,8 @@ async function probarRechazos(): Promise<void> {
   await probarSesionNoValida(undefined, "cookie ausente");
   await probarSesionNoValida("", "cookie vacía");
   await probarSesionNoValida("%%%no-base64url###", "cookie malformada");
+  // Nota: en este entorno llega al middleware (Node no corta por tamaño). En producción,
+  // un proxy/límite de cabeceras podría rechazar antes con 431; no lo cubre este test.
   await probarSesionNoValida("a".repeat(4096), "cookie demasiado larga");
   await probarSesionNoValida(randomBytes(32).toString("base64url"), "token inexistente");
 

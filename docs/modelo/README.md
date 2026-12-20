@@ -232,6 +232,7 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-33 | El control por sección de un responsable se resuelve en el servicio que gestiona el recurso, consultando `secciones.responsableIds` para el `seccionId` de ese recurso. `requiereRol` solo comprueba el rol global. | La sección depende de lo que se pide; un middleware global no puede saberlo y autorizaría de más. |
 | D-34 | Una sección puede desactivarse (`activa: false`) conservando sus responsables, para no perder el historial. El servicio rechaza crear actividades en secciones inactivas; el modelo no lo garantiza. | La baja de una sección es administrativa: se conserva quién la gestionaba sin borrar el vínculo. |
 | D-35 | El campo `orden` es único en la colección `secciones`, garantizado por índice único. Reordenar requiere un procedimiento en dos pasos o una transacción. | Evita órdenes duplicados; un intercambio directo chocaría con el índice mientras la otra sección sigue existiendo. |
+| D-36 | Borrar una sección exige una transacción que compruebe `tieneReferencias(seccionId)` y borre en la misma sesión. Cuentan como referencias `asignaciones_seccion.seccionId`, `auditoria_seccion.seccionOrigenId`/`seccionDestinoId`, la lista de secciones de `actividades` y, vía actividad, `inscripciones`. Sin referencias se borra; con alguna se responde 409 y se sugiere desactivar. | Comprobar fuera de la transacción deja huérfanos si entra un alta entre check y borrado; una sola función evita cuatro sitios que mantener. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 
@@ -253,6 +254,21 @@ Contrato de errores para el frontend (el código importa; el HTTP no basta):
 Trade-offs anotados: el límite **por correo** permite una denegación de servicio dirigida (alguien puede agotar el cupo de una familia real usando un correo ajeno); se acepta para el MVP y se mitiga al pasar a Redis. El umbral de 5 está en código, así que cambiarlo altera el comportamiento de invitaciones antiguas; se acepta para el MVP (si cambia, habría que migrar o guardar el umbral en la invitación). La respuesta a un fallo depende de que la invitación siga viva: si se canceló o caducó entre el filtro previo y el contador, se devuelve `INVITACION_NO_VALIDA`. Es aceptable porque quien tiene el enlace ya sabe que existe.
 
 Sobre el reintento de `withTransaction`: si un error transitorio aborta antes del commit, MongoDB revierte **todas** las escrituras de la tentativa y el driver vuelve a ejecutar el callback desde el principio; por eso la segunda ejecución vuelve a encontrar la invitación `pendiente`. Eso está probado con un failpoint que hace fallar el primer `findAndModify` con `WriteConflict (112)`: la segunda ejecución terminó OK y la invitación quedó `usada` y vinculada. El caso `UnknownTransactionCommitResult` (el driver reintenta solo el commit, no el callback) no está demostrado aquí con failpoint; es el comportamiento documentado del driver, pero conviene probarlo antes de darlo por cerrado.
+
+### Contrato: `DELETE /api/secciones/:id`
+
+- Middleware: `requiereSesion` y `requiereRol("admin")`. Familia o responsable: `403 ROL_NO_AUTORIZADO`, sin que la sección se toque.
+- Dentro de `withTransaction`: `tieneReferencias(seccionId)` con la misma `session` y, solo si devuelve `false`, `deleteOne({ _id })`. La guarda y el borrado son una sola operación.
+- Sin referencias: `200`, sin cuerpo. Con referencias: `409 SECCION_CON_HISTORIAL`, con mensaje que sugiera desactivar (`activa: false`). Sección inexistente: `404 SECCION_NO_ENCONTRADA`.
+
+| Código | HTTP | ¿Reintentar? | Acción cliente |
+|---|---:|---|---|
+| `SECCION_CON_HISTORIAL` | 409 | No | Desactivar la sección en lugar de borrarla. |
+| `SECCION_NO_ENCONTRADA` | 404 | No | Recargar la lista de secciones. |
+
+Nota de concurrencia: una transacción de MongoDB **no bloquea lecturas externas**. Un `countDocuments` dentro de la transacción no ve escrituras no confirmadas de otra sesión, así que la protección depende de que el alta concurrente (asignación, actividad o inscripción) también sea transaccional. Se verificará con dos peticiones simultáneas, igual que en el reclamo; si queda algún hueco, se anotará aquí.
+
+Nota de histórico: `auditoria_seccion` es inmutable. Una sección que llegó a tener un evento, aunque la asignación esté cerrada y el evento sea antiguo, **nunca** se borra: siempre cuenta como referencia. Es la regla querida, no un descuido. Solo se borran las secciones creadas por error y sin uso; para el resto, se desactivan.
 
 ---
 

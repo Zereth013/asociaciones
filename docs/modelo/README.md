@@ -230,6 +230,8 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-29 | Sesión por cookie `httpOnly`, `Secure`, `SameSite=Strict`, 24 horas sin renovación. | El token no es accesible desde JavaScript, reduciendo el robo por XSS. |
 | D-30 | Mensaje genérico para credenciales incorrectas. Estado de la cuenta solo a quien acierta la contraseña. | No revelar existencia/estado de la cuenta a quien no la prueba. |
 | D-33 | El control por sección de un responsable se resuelve en el servicio que gestiona el recurso, consultando `secciones.responsableIds` para el `seccionId` de ese recurso. `requiereRol` solo comprueba el rol global. | La sección depende de lo que se pide; un middleware global no puede saberlo y autorizaría de más. |
+| D-34 | Una sección puede desactivarse (`activa: false`) conservando sus responsables, para no perder el historial. El servicio rechaza crear actividades en secciones inactivas; el modelo no lo garantiza. | La baja de una sección es administrativa: se conserva quién la gestionaba sin borrar el vínculo. |
+| D-35 | El campo `orden` es único en la colección `secciones`, garantizado por índice único. Reordenar requiere un procedimiento en dos pasos o una transacción. | Evita órdenes duplicados; un intercambio directo chocaría con el índice mientras la otra sección sigue existiendo. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 
@@ -268,6 +270,7 @@ Sobre el reintento de `withTransaction`: si un error transitorio aborta antes de
 | Faltas justificadas | Si es un valor propio de `asistencia`. | Responsables |
 | Permisos del socio en prueba | Lista exacta de lo que puede hacer. | Junta |
 | Concurrencia | Qué pasa si dos admins mueven al mismo socio a la vez. | Equipo técnico |
+| Reordenación de secciones | Procedimiento en dos pasos (valor temporal) o transacción para intercambiar `orden` sin chocar con `uq_seccion_orden`. Todavía no está escrito; será trabajo del servicio de secciones. | Equipo técnico |
 | Ronda | Modelo completo y relación con actividades. | Junta |
 | Invitaciones | Diseño y endpoint de reclamación cerrados; queda la prueba de concurrencia y el límite de peticiones en producción. | Equipo técnico |
 | Actividad multi-sección | Creación conjunta desde responsables. Pospuesto. | Junta |

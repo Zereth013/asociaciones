@@ -232,7 +232,7 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-33 | El control por sección de un responsable se resuelve en el servicio que gestiona el recurso, consultando `secciones.responsableIds` para el `seccionId` de ese recurso. `requiereRol` solo comprueba el rol global. | La sección depende de lo que se pide; un middleware global no puede saberlo y autorizaría de más. |
 | D-34 | Una sección puede desactivarse (`activa: false`) conservando sus responsables, para no perder el historial. El servicio rechaza crear actividades en secciones inactivas; el modelo no lo garantiza. | La baja de una sección es administrativa: se conserva quién la gestionaba sin borrar el vínculo. |
 | D-35 | El campo `orden` es único en la colección `secciones`, garantizado por índice único. Reordenar requiere un procedimiento en dos pasos o una transacción. | Evita órdenes duplicados; un intercambio directo chocaría con el índice mientras la otra sección sigue existiendo. |
-| D-36 | Borrar una sección exige una transacción que compruebe `tieneReferencias(seccionId)` y borre en la misma sesión. Cuentan como referencias `asignaciones_seccion.seccionId`, `auditoria_seccion.seccionOrigenId`/`seccionDestinoId`, la lista de secciones de `actividades` y, vía actividad, `inscripciones`. Sin referencias se borra; con alguna se responde 409 y se sugiere desactivar. | Comprobar fuera de la transacción deja huérfanos si entra un alta entre check y borrado; una sola función evita cuatro sitios que mantener. |
+| D-36 | `DELETE /api/secciones/:id` solo borra secciones sin referencias. Cuentan como referencia: cualquier asignación de sección (abierta o cerrada), cualquier evento de `auditoria_seccion` que mencione la sección, y cualquier actividad asociada en cualquier estado, incluida cancelada. La comprobación y el borrado van en una misma transacción. Las secciones con historial se desactivan (`activa: false`), no se borran. Solo admin. | Comprobar fuera de la transacción deja huérfanos si entra un alta entre check y borrado; la historia y la auditoría son inmutables. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 
@@ -257,16 +257,19 @@ Sobre el reintento de `withTransaction`: si un error transitorio aborta antes de
 
 ### Contrato: `DELETE /api/secciones/:id`
 
-- Middleware: `requiereSesion` y `requiereRol("admin")`. Familia o responsable: `403 ROL_NO_AUTORIZADO`, sin que la sección se toque.
-- Dentro de `withTransaction`: `tieneReferencias(seccionId)` con la misma `session` y, solo si devuelve `false`, `deleteOne({ _id })`. La guarda y el borrado son una sola operación.
-- Sin referencias: `200`, sin cuerpo. Con referencias: `409 SECCION_CON_HISTORIAL`, con mensaje que sugiera desactivar (`activa: false`). Sección inexistente: `404 SECCION_NO_ENCONTRADA`.
+`DELETE /api/secciones/:id`
+- `requiereSesion` + `requiereRol("admin")`
+- `200`: borrada (sin cuerpo)
+- `404 SECCION_NO_ENCONTRADA`: id no válido o sección inexistente
+- `409 SECCION_CON_HISTORIAL`: tiene referencias; sugerir desactivar
+- `403 ROL_NO_AUTORIZADO`: no es admin (la sección no se toca)
 
 | Código | HTTP | ¿Reintentar? | Acción cliente |
 |---|---:|---|---|
 | `SECCION_CON_HISTORIAL` | 409 | No | Desactivar la sección en lugar de borrarla. |
 | `SECCION_NO_ENCONTRADA` | 404 | No | Recargar la lista de secciones. |
 
-Nota de concurrencia: una transacción de MongoDB **no bloquea lecturas externas**. Un `countDocuments` dentro de la transacción no ve escrituras no confirmadas de otra sesión, así que la protección depende de que el alta concurrente (asignación, actividad o inscripción) también sea transaccional. Se verificará con dos peticiones simultáneas, igual que en el reclamo; si queda algún hueco, se anotará aquí.
+Nota de concurrencia: una transacción de MongoDB **no bloquea lecturas externas**. Un `countDocuments` / `findOne` dentro de la transacción no ve escrituras no confirmadas de otra sesión, así que la protección depende de que el alta concurrente (asignación, actividad o inscripción) también sea transaccional. Se verificará con peticiones simultáneas; si queda algún hueco, se anotará aquí.
 
 Nota de histórico: `auditoria_seccion` es inmutable. Una sección que llegó a tener un evento, aunque la asignación esté cerrada y el evento sea antiguo, **nunca** se borra: siempre cuenta como referencia. Es la regla querida, no un descuido. Solo se borran las secciones creadas por error y sin uso; para el resto, se desactivan.
 

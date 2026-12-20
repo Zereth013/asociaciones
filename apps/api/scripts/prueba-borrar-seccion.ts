@@ -283,6 +283,11 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     !(borro && resAlta === "ok"),
     "7) nunca pueden triunfar a la vez DELETE 200 y alta de asignación",
   );
+  assert.equal(
+    borro,
+    seccionDespues === null,
+    "7) DELETE 200 exige que la sección no exista y 409 exige que siga existiendo",
+  );
 
   if (seccionDespues !== null) {
     assert.equal(

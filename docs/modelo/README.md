@@ -302,6 +302,7 @@ Nota de histórico: `auditoria_seccion` es inmutable. Una sección que llegó a 
 | Cuenta de tutor ya vinculada | Cerrado en esta revisión: consumir la invitación y devolver `yaVinculado: true`. | Equipo técnico |
 | Dos invitaciones, mismo correo nuevo | Cerrado y probado en replica set: la transacción perdedora se revierte, su invitación vuelve a `pendiente` y responde `CONFLICTO_RECLAMO` (mismo código para el choque detectado en la tx y para el duplicado `E11000`); el cliente debe reintentar y el reintento toma la rama de cuenta existente y termina OK. Decisión MVP: **reintenta el cliente**, no el servidor, para mantener la lógica explícita. | Equipo técnico |
 | Límite de peticiones en producción | Sustituir el contador en memoria por Redis y configurar `trust proxy` si hay reverse proxy. Tener presente el riesgo de denegación de servicio dirigida por correo. | Equipo técnico (despliegue) |
+| Borrado de sección con actividad (D-36) | Caso 3 (actividad asociada → 409) pendiente de ejecución real hasta que exista el modelo `actividades`. La consulta a `actividades` en `tieneReferencias` no tiene prueba con datos todavía (solo está comprobado que no falla con la colección vacía). | Equipo técnico |
 
 ---
 

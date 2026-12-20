@@ -18,6 +18,22 @@ export class AppError extends Error {
   }
 }
 
+// Exportado para pruebas de integración: mapea un E11000 real del driver.
+export function clasificarErrorDuplicadoReclamo(err: mongoose.mongo.MongoServerError): AppError {
+  // Duplicado por carrera. La transacción se revierte: si la invitación era
+  // la de esta tentativa, vuelve a pendiente. Distinguimos por índice para no
+  // ocultar bugs: solo mapeamos conflictos conocidos y reintentables.
+  const keys = err.keyPattern && typeof err.keyPattern === "object" ? err.keyPattern : {};
+  if (Object.prototype.hasOwnProperty.call(keys, "email")) {
+    // Dos transacciones intentaron crear la misma cuenta (usuarios.email).
+    // Mismo tratamiento para el cliente (reintentar), código distinto para logs/tests.
+    return new AppError("CORREO_DUPLICADO", 409, "El correo ya está registrado; vuelve a intentarlo");
+  }
+  // E11000 de otro índice (p. ej. tutores.usuarioId) => hueco de lógica; no
+  // se convierte en 409 bonito para no ocultar el bug.
+  return new AppError("ERROR_INTERNO", 500, "Conflicto interno no esperado al reclamar la invitación");
+}
+
 const entrada = z.object({
   token: z.string().min(1),
   email: z.email(),
@@ -243,18 +259,7 @@ export async function reclamarInvitacion(input: unknown) {
       throw new AppError("DATOS_INVALIDOS", 400, "Datos de entrada no válidos");
     }
     if (err instanceof mongoose.mongo.MongoServerError && err.code === 11000) {
-      // Duplicado por carrera. La transacción se revierte: si la invitación era
-      // la de esta tentativa, vuelve a pendiente. Distinguimos por índice para no
-      // ocultar bugs: solo mapeamos conflictos conocidos y reintentables.
-      const keys = err.keyPattern && typeof err.keyPattern === "object" ? err.keyPattern : {};
-      if (Object.prototype.hasOwnProperty.call(keys, "email")) {
-        // Dos transacciones intentaron crear la misma cuenta (usuarios.email).
-        // Mismo tratamiento para el cliente (reintentar), código distinto para logs/tests.
-        throw new AppError("CORREO_DUPLICADO", 409, "El correo ya está registrado; vuelve a intentarlo");
-      }
-      // E11000 de otro índice (p. ej. tutores.usuarioId) => hueco de lógica; no
-      // se convierte en 409 bonito para no ocultar el bug.
-      throw new AppError("ERROR_INTERNO", 500, "Conflicto interno no esperado al reclamar la invitación");
+      throw clasificarErrorDuplicadoReclamo(err);
     }
     throw err;
   } finally {

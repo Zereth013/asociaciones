@@ -1,27 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import mongoose from "mongoose";
-import { inicializarModelos } from "../src/models/index.js";
+import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { Invitacion } from "../src/models/invitacion.js";
 import { Socio } from "../src/models/socio.js";
 import { Usuario } from "../src/models/usuario.js";
 import { reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
 
-const uri = process.env.MONGODB_URI;
-if (!uri) {
-  throw new Error(
-    "Define MONGODB_URI (BD de prueba en replica set). Ej: mongodb://127.0.0.1:27018/asociaciones_pruebas_rs?replicaSet=rs0",
-  );
-}
-await mongoose.connect(uri);
-await inicializarModelos();
-
-const db = mongoose.connection.db;
-if (!db) throw new Error("Sin conexión a BD");
-if (!/prueba|test/i.test(mongoose.connection.name)) {
-  throw new Error(`BD no de prueba: ${mongoose.connection.name}`);
-}
-await db.dropDatabase();
+const { db } = await conectarBdPruebas();
+await reiniciarBdPruebas();
 
 const password = randomBytes(24).toString("base64url");
 const token = randomBytes(32).toString("base64url");
@@ -76,5 +62,4 @@ try {
   }
 }
 
-await db.dropDatabase();
-await mongoose.disconnect();
+await desconectarBd();

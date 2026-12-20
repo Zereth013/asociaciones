@@ -1,25 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import mongoose from "mongoose";
-import { inicializarModelos } from "../src/models/index.js";
+import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { Invitacion } from "../src/models/invitacion.js";
 import { Socio } from "../src/models/socio.js";
 import { Usuario } from "../src/models/usuario.js";
 import { AppError, reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
 
-const uri = process.env.MONGODB_URI;
-if (!uri) {
-  throw new Error("Define MONGODB_URI (BD de prueba). Ej: mongodb://127.0.0.1:27017/asociaciones_pruebas?retryWrites=false");
-}
-await mongoose.connect(uri);
-await inicializarModelos();
-
-const db = mongoose.connection.db;
-if (!db) throw new Error("Sin conexión a BD");
-if (!/prueba|test/i.test(mongoose.connection.name)) {
-  throw new Error(`BD no de prueba: ${mongoose.connection.name}`);
-}
-await db.dropDatabase();
+const { db } = await conectarBdPruebas();
+await reiniciarBdPruebas();
 
 const password = randomBytes(24).toString("base64url");
 const passwordIncorrecta = randomBytes(24).toString("base64url");
@@ -98,7 +87,7 @@ try {
 }
 
 console.log("=== 1b) Cinco contraseñas incorrectas en paralelo ===");
-await db.dropDatabase();
+await reiniciarBdPruebas();
 const tutorParEmail = `tutor-par-${Date.now()}@ejemplo.com`;
 await Usuario.create({
   email: tutorParEmail,
@@ -133,13 +122,12 @@ assert(docPar?.estado === "cancelada", "tras 5 fallos concurrentes la invitació
 if (process.env.SOLO_CONTADOR === "1") {
   console.log("Omitiendo pruebas con transacciones (1c y 2): MongoDB standalone no admite transacciones");
   console.log("OK: aserciones de contador (1 y 1b) pasaron");
-  await db.dropDatabase();
-  await mongoose.disconnect();
+  await desconectarBd();
   process.exit(0);
 }
 
 console.log("=== 1c) Un acierto concurrente con cuatro fallos ===");
-await db.dropDatabase();
+await reiniciarBdPruebas();
 const tutorMixEmail = `tutor-mix-${Date.now()}@ejemplo.com`;
 await Usuario.create({
   email: tutorMixEmail,
@@ -183,7 +171,7 @@ assert(cred + inval + oks === 5, "todas las respuestas deben estar clasificadas"
 // (el gate SOLO_CONTADOR está antes de 1c)
 
 console.log("=== 2) Dos invitaciones, mismo correo nuevo, en paralelo ===");
-await db.dropDatabase();
+await reiniciarBdPruebas();
 const emailNuevo = `nuevo-${Date.now()}@ejemplo.com`;
 const tokenA = await crearInvitacion(emailNuevo);
 const tokenB = await crearInvitacion(emailNuevo);
@@ -231,5 +219,4 @@ assert(docPerdedorTras?.estado === "usada", "tras el reintento la invitación pe
 
 console.log("OK: todas las aserciones pasaron");
 
-await db.dropDatabase();
-await mongoose.disconnect();
+await desconectarBd();

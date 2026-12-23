@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm test --workspace apps/api && npm test --workspace apps/web -- --watch=false"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",

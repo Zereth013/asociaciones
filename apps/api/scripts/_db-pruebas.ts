@@ -33,12 +33,16 @@ export async function conectarBdPruebas(): Promise<BdPruebas> {
   const dbName = nombreBdDesdeUri(uri);
   assertBdPruebas(dbName, "URI");
 
-  await mongoose.connect(uri);
+  // 5 s en lugar de los 30 por defecto: sin MongoDB, fallar pronto.
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5_000 });
   const db = mongoose.connection.db;
   if (!db) throw new Error("Sin conexión a BD");
 
   // Doble comprobación sobre la conexión real.
   assertBdPruebas(mongoose.connection.name, "conexión");
+
+  // Los índices únicos deben existir antes de que la prueba escriba.
+  await inicializarModelos();
 
   return { db, dbName: mongoose.connection.name };
 }

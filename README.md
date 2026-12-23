@@ -42,13 +42,27 @@ npm start --workspace apps/web
 
 The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. MongoDB runs in Docker (`docker compose up -d --wait`): the development database listens on port `27018` as replica set `rs0`, as set in `.env.example`. A standalone MongoDB is not enough, because claiming invitations and deleting sections use transactions.
 
-The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at the test server (`mongo-pruebas`, port `27019`, data kept in memory) with `$env:NODE_ENV = "test"; $env:MONGODB_URI = "mongodb://127.0.0.1:27019/asociaciones_pruebas?replicaSet=rs-pruebas"`. These variables stay set in that terminal and take precedence over `.env`, so use another terminal for the API. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
+The API development command loads `apps/api/.env`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
 
 Development data lives in a Docker volume; `docker compose down -v` deletes it. Persistence, backups and restore are described in [docs/operacion/mongodb.md](docs/operacion/mongodb.md) (in Spanish).
 
 The Angular workspace is in `apps/web`: run Angular CLI commands from that folder (for example `npx ng serve`), or use the npm scripts with `--workspace apps/web`.
 
 <!-- TODO: add a screenshot of the landing page under docs/screenshots/ -->
+
+## Tests
+
+```bash
+docker compose up -d --wait
+npm test
+npm run typecheck --workspace apps/api
+```
+
+`npm test` runs the API integration tests, one file at a time, and then the web unit tests. The API tests need MongoDB; the web tests do not. The test runner does not check types, which is what `typecheck` does.
+
+**The API tests delete all data in the database they use.** They read `apps/api/.env.pruebas`, which points at `mongo-pruebas` (port `27019`, data kept in memory), and refuse any database whose name does not end in `_pruebas`. Variables already set in your terminal take precedence over that file.
+
+To run a single API test, from `apps/api`: `node --env-file=.env.pruebas --import tsx scripts/prueba-logout.ts`.
 
 ## Decisions and next steps
 

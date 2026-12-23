@@ -11,7 +11,6 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 ### Limitaciones conocidas
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
-- Al reclamar una invitación no se comprueba que el correo coincida con aquel para el que se emitió.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - No hay ninguna ruta ni script para crear el primer administrador, otros usuarios o invitaciones. En una instalación nueva no existe ninguna cuenta con la que entrar.
 - La web no llama a la API y su botón «Acceder» no hace nada.
@@ -145,8 +144,6 @@ npm test
 - **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), la edición y el borrado de secciones, y los índices al arrancar.
 - **Web:** pruebas unitarias del componente raíz y de la portada. No necesitan base de datos.
 
-Una prueba de la API está marcada como `todo`: describe la comprobación del correo de las invitaciones que falta, así que su fallo se muestra pero no hace fallar la ejecución.
-
 **Las pruebas de la API borran todos los datos de la base que usan.** Leen `apps/api/.env.pruebas`, que apunta a `mongo-pruebas` (puerto `27019`, datos en memoria), y se niegan a usar una base cuyo nombre no termine en `_pruebas` o `_pruebas_rs`. Las variables ya definidas en tu terminal tienen prioridad sobre ese archivo.
 
 Para ejecutar una sola prueba de la API, desde `apps/api`:
@@ -182,7 +179,7 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 Trabajo previsto, en orden. Nada de esto está implementado salvo lo indicado arriba, y no hay fechas.
 
 1. Dividir la API en módulos con un manejo de errores común.
-2. Cerrar los fallos de seguridad conocidos, empezando por la comprobación del correo de las invitaciones.
+2. Cerrar los fallos de seguridad conocidos, como los límites de intentos del reclamo y del login.
 3. Primer flujo completo: un administrador invita a una familia y la familia entra.
 4. Secciones y movimientos de socios.
 5. Actividades e inscripciones.

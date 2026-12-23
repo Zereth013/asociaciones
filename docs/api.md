@@ -111,9 +111,9 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 **Errores:** ver [la tabla de códigos](modelo/README.md#4-decisiones-cerradas), con qué puede reintentar el cliente.
 
-**Protecciones:** cinco contraseñas incorrectas cancelan la invitación (D-26). Además, se admiten 20 peticiones cada 15 minutos por IP y 10 por correo (D-27), contadas en memoria y por proceso.
+**Protecciones:** cinco fallos cancelan la invitación, sean contraseñas incorrectas (D-26) o correos distintos del de destino (D-38). Además, se admiten 20 peticiones cada 15 minutos por IP y 10 por correo (D-27), contadas en memoria y por proceso.
 
-**Limitación conocida:** **no se comprueba que `email` coincida con el correo de destino de la invitación** (`emailDestino`). Hay una prueba marcada como `todo` para cuando se implemente.
+**Correo de destino (D-38):** si la invitación tiene `emailDestino`, `email` debe coincidir con él, sin distinguir mayúsculas. Si no, la respuesta es `INVITACION_NO_VALIDA`, la misma que para un enlace caducado. Una invitación sin `emailDestino` admite cualquier correo.
 
 ## Secciones
 

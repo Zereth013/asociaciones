@@ -236,6 +236,7 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-35 | El campo `orden` es único en la colección `secciones`, garantizado por índice único. Reordenar requiere un procedimiento en dos pasos o una transacción. | Evita órdenes duplicados; un intercambio directo chocaría con el índice mientras la otra sección sigue existiendo. |
 | D-36 | `DELETE /api/secciones/:id` solo borra secciones sin referencias. Cuentan como referencia: cualquier asignación de sección (abierta o cerrada), cualquier evento de `auditoria_seccion` que mencione la sección, y cualquier actividad asociada en cualquier estado, incluida cancelada. La comprobación y el borrado van en una misma transacción. Las secciones con historial se desactivan (`activa: false`), no se borran. Solo admin. | Comprobar fuera de la transacción deja huérfanos si entra un alta entre check y borrado; la historia y la auditoría son inmutables. |
 | D-37 | `edadMinima` y `edadMaxima` son informativos. El servicio no restringe inscripciones por edad hasta que la junta resuelva si se puede guardar `fechaNacimiento` y con qué base legal. | Depende de `fechaNacimiento`, pendiente de la junta. |
+| D-38 | Si una invitación tiene `emailDestino`, solo ese correo puede reclamarla (sin distinguir mayúsculas). Otro correo recibe `INVITACION_NO_VALIDA`, igual que un enlace caducado, y cuenta como intento fallido. Sin `emailDestino`, vale cualquier correo. | Un enlace reenviado o robado no debe servir a otra persona, ni confirmarle que es válido, ni dejarle probar correos sin límite. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 
@@ -247,7 +248,7 @@ Contrato de errores para el frontend (el código importa; el HTTP no basta):
 |---|---:|---|---|
 | `CONFLICTO_RECLAMO` | 409 | Sí, misma invitación | Reintentar: la invitación de esta petición volvió a `pendiente` al revertirse la tx. No aplica a una invitación ya consumida por otro reclamo correcto. |
 | `CORREO_DUPLICADO` | 409 | Sí, misma invitación | Reintentar: dos reclamos intentaron crear la misma cuenta a la vez y lo detectó el índice único. |
-| `INVITACION_NO_VALIDA` | 409 | No | Pedir una invitación nueva al admin. |
+| `INVITACION_NO_VALIDA` | 409 | Solo con el correo de destino | Comprobar que el correo es el que recibió la invitación; si lo es, pedir una nueva al admin. |
 | `CREDENCIALES_NO_VALIDAS` | 401 | No con la misma contraseña | Mostrar error y dejar corregir la contraseña. |
 | `CUENTA_NO_VINCULABLE` | 409 | No | La cuenta autenticada no puede usarse para esta invitación (rol/estado). |
 | `SOCIO_NO_DISPONIBLE` | 409 | No | El socio no existe o está de baja. |
@@ -308,7 +309,7 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 | Concurrencia | Qué pasa si dos admins mueven al mismo socio a la vez. | Equipo técnico |
 | Reordenación de secciones | Procedimiento en dos pasos (valor temporal) o transacción para intercambiar `orden` sin chocar con `uq_seccion_orden`. Todavía no está escrito; será trabajo del servicio de secciones. | Equipo técnico |
 | Ronda | Modelo completo y relación con actividades. | Junta |
-| Invitaciones | Reclamación implementada y probada con peticiones simultáneas. Faltan comprobar `emailDestino`, el alta de invitaciones (no hay endpoint) y el límite de peticiones en producción. | Equipo técnico |
+| Invitaciones | Reclamación implementada y probada con peticiones simultáneas. Faltan el alta de invitaciones (no hay endpoint) y el límite de peticiones en producción. | Equipo técnico |
 | Actividad multi-sección | Creación conjunta desde responsables. Pospuesto. | Junta |
 | Verificación de correo | Diferida. Condición para no diferir más: **no cargar datos reales de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y el admin lo ve en la ficha. Deuda técnica con esa condición escrita, no un «ya lo haremos». | Producto / Junta |
 | Recuperación de contraseña | Mientras no exista la verificación, no puede depender del correo como única prueba de identidad. No cerrado: decidir cómo se resuelve. | Equipo técnico + Producto |

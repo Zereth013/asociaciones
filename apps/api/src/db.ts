@@ -1,12 +1,16 @@
 import mongoose from "mongoose";
 import { env } from "./config/env.js";
+import { OPCIONES_CONEXION } from "./indices.js";
 
 const RETRY_DELAY_MS = 5_000;
 
 export async function connectDb(): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     try {
-      await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5_000 });
+      await mongoose.connect(env.MONGODB_URI, {
+        ...OPCIONES_CONEXION,
+        serverSelectionTimeoutMS: 5_000,
+      });
       console.log("MongoDB conectado");
       return;
     } catch (err) {

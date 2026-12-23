@@ -307,7 +307,7 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 | Actividad multi-sección | Creación conjunta desde responsables. Pospuesto. | Junta |
 | Verificación de correo | Diferida. Condición para no diferir más: **no cargar datos reales de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y el admin lo ve en la ficha. Deuda técnica con esa condición escrita, no un «ya lo haremos». | Producto / Junta |
 | Recuperación de contraseña | Mientras no exista la verificación, no puede depender del correo como única prueba de identidad. No cerrado: decidir cómo se resuelve. | Equipo técnico + Producto |
-| `autoIndex` en producción | Desactivar y crear los índices con migración / `syncIndexes()` antes de arrancar. Crearlos sobre colecciones grandes durante el arranque puede bloquear. No cambiar en el MVP. | Equipo técnico (despliegue) |
+| Índices en producción | Resuelto en parte: la API no los crea, solo comprueba que existan; se crean antes con `db:indices --crear`. Falta decidir en qué paso del despliegue se ejecuta. | Equipo técnico (despliegue) |
 | Criterio de visibilidad (D-22) | ¿La familia ve hasta la fecha de inscripción o hasta la fecha de la actividad? | Junta / Responsables |
 | Política pública vs modelo | Quitar Google como acceso, apellidos y fecha de nacimiento, y fijar el plazo de conservación. | Junta / protección de datos |
 | Coordinadores y protección de menores | Quién es el responsable de protección de menores y qué ve cada monitor. | Junta |
@@ -329,4 +329,4 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 - **Privacidad:** la política pública del grupo contradice parte del modelo (Google como acceso, apellidos, fecha de nacimiento y plazo de conservación). Hay que alinear una de las dos cosas antes de poner la plataforma en uso.
 - **Datos de menores:** cualquier campo libre es una puerta para datos de salud. Por eso no hay campos de texto libre en el MVP salvo los que se validan.
 - **Verificación de correo:** diferida con una condición: **no cargar ningún dato real de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y visible para el admin. Es deuda técnica condicionada, no un «ya lo haremos».
-- **`autoIndex`:** desactivarlo en producción y crear los índices en un paso de despliegue (`syncIndexes()` o migración). No cambiar en el MVP.
+- **Índices:** nunca se borran automáticamente, así que no se usa `syncIndexes()`. La creación automática de Mongoose está desactivada; ver [la guía de MongoDB](../operacion/mongodb.md#índices).

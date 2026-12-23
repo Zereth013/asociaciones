@@ -97,3 +97,31 @@ docker compose exec -T mongo rm /tmp/restaurar.archive.gz
 ```
 
 Comprueba que la última línea de `mongorestore` diga `0 document(s) failed to restore`.
+
+## Índices
+
+Los índices únicos impiden guardar duplicados, por ejemplo dos cuentas con el mismo correo. La API los comprueba al arrancar y, mientras tanto, responde 503 en `/api`.
+
+| Entorno | Si falta un índice | Si hay uno que no está en los modelos |
+|---|---|---|
+| Desarrollo y pruebas | Lo crea. Si no puede, la API se cierra y dice por qué | Avisa y lo conserva |
+| Producción | No arranca y no cambia nada | Avisa y lo conserva |
+
+**Ningún índice se borra automáticamente.** Un índice con los mismos campos y condiciones pero otro nombre se da por válido.
+
+Desde `apps/api`, sobre la base de tu `.env`:
+
+```sh
+npm run db:indices                              # muestra las diferencias, no cambia nada
+npm run db:indices -- --crear                   # crea los que faltan
+npm run db:indices -- --borrar coleccion.nombre # borra uno
+```
+
+En un servidor, sin herramientas de desarrollo y con las variables ya definidas: `node dist/herramientas/indices.js` con las mismas opciones.
+
+Si la API no puede crear un índice:
+
+- **`DuplicateKey`:** hay datos repetidos. Corrígelos y vuelve a arrancar. Mientras tanto no existe esa protección.
+- **Índice incompatible:** hay uno con el mismo nombre o los mismos campos y otras condiciones. Míralo, bórralo con `--borrar` y arranca de nuevo para que se cree el correcto. Entre ambos pasos no hay protección: hazlo con la API parada.
+
+Un modelo nuevo debe añadirse a `MODELOS` en [models/index.ts](../../apps/api/src/models/index.ts); si no, no tendrá índices.

@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit && tsc -p scripts/tsconfig.json",
     "dev": "tsx watch --env-file=.env src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:indices": "tsx --env-file=.env src/herramientas/indices.ts"
   },
   "keywords": [],
   "author": "",

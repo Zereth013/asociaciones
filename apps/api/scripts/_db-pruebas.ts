@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { esBdDe, nombreBdDesdeUri } from "../src/config/entornos.js";
+import { OPCIONES_CONEXION } from "../src/indices.js";
 import { inicializarModelos } from "../src/models/index.js";
 
 export interface BdPruebas {
@@ -34,7 +35,7 @@ export async function conectarBdPruebas(): Promise<BdPruebas> {
   assertBdPruebas(dbName, "URI");
 
   // 5 s en lugar de los 30 por defecto: sin MongoDB, fallar pronto.
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5_000 });
+  await mongoose.connect(uri, { ...OPCIONES_CONEXION, serverSelectionTimeoutMS: 5_000 });
   const db = mongoose.connection.db;
   if (!db) throw new Error("Sin conexión a BD");
 

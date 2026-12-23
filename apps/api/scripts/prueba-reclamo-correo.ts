@@ -8,6 +8,7 @@ import { Socio } from "../src/models/socio.js";
 import { Usuario } from "../src/models/usuario.js";
 import { reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
 import { AppError } from "../src/compartido/errores/index.js";
+import mongoose from "mongoose";
 
 /** El correo de quien reclama debe coincidir con `emailDestino` (D-38). */
 await conectarBdPruebas();
@@ -98,4 +99,25 @@ test("una invitación sin correo de destino admite cualquiera", async () => {
   await reclamar(invitacion.token, "cualquiera@ejemplo.com");
 
   assert.equal((await invitacion.leer()).estado, "usada");
+});
+
+test("rechaza la invitación si cambia el correo durante el proceso", async (t) => {
+  const startSessionOriginal = mongoose.startSession.bind(mongoose);
+
+  const invitacion = await crearInvitacion("antes@ejemplo.com");
+  const { _id } = await invitacion.leer();
+
+  t.mock.method(mongoose, "startSession", async () => {
+    await Invitacion.updateOne({ _id }, { $set: { emailDestino: "despues@ejemplo.com" } });
+    return startSessionOriginal();
+  });
+
+  await assert.rejects(reclamar(invitacion.token, "antes@ejemplo.com"), esInvitacionNoValida);
+
+  // La rechaza la transacción: el filtro previo habría contado un intento.
+  const despues = await invitacion.leer();
+  assert.equal(despues.estado, "pendiente");
+  assert.equal(despues.emailDestino, "despues@ejemplo.com");
+  assert.equal(despues.intentosFallidos, 0);
+  assert.equal(await Usuario.countDocuments({ email: "antes@ejemplo.com" }), 0);
 });

@@ -171,11 +171,7 @@ async function probarSesionValida(): Promise<void> {
 
   const sesionPersistida = await Sesion.findById(sesion.sesionId).lean();
   assert.ok(sesionPersistida);
-  assert.equal(
-    sesionPersistida.ultimoUso.getTime(),
-    ultimoUsoOriginal.getTime(),
-    "el MVP no actualiza ultimoUso",
-  );
+  assert.equal(sesionPersistida.ultimoUso.getTime(), ultimoUsoOriginal.getTime(), "el MVP no actualiza ultimoUso");
 }
 
 try {

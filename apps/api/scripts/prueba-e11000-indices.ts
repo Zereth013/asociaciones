@@ -53,12 +53,11 @@ try {
   );
   const mapeadoEmail = clasificarErrorDuplicadoReclamo(errEmail);
   assert(mapeadoEmail instanceof AppError, "debe mapear a AppError");
-  assert(
-    mapeadoEmail.code === "CORREO_DUPLICADO",
-    `código esperado CORREO_DUPLICADO, recibido ${mapeadoEmail.code}`,
-  );
+  assert(mapeadoEmail.code === "CORREO_DUPLICADO", `código esperado CORREO_DUPLICADO, recibido ${mapeadoEmail.code}`);
   assert(mapeadoEmail.httpStatus === 409, `status esperado 409, recibido ${mapeadoEmail.httpStatus}`);
-  console.log(`  keyPattern=${JSON.stringify(errEmail.keyPattern)} -> ${mapeadoEmail.code} (${mapeadoEmail.httpStatus})`);
+  console.log(
+    `  keyPattern=${JSON.stringify(errEmail.keyPattern)} -> ${mapeadoEmail.code} (${mapeadoEmail.httpStatus})`,
+  );
 
   console.log("=== 2) E11000 por tutores.usuarioId (otro índice) => ERROR_INTERNO (500), NO 409 ===");
   const usuario = await Usuario.create({
@@ -73,22 +72,15 @@ try {
     Object.prototype.hasOwnProperty.call(errTutor.keyPattern ?? {}, "usuarioId"),
     "el E11000 debe venir del índice usuarioId",
   );
-  assert(
-    !Object.prototype.hasOwnProperty.call(errTutor.keyPattern ?? {}, "email"),
-    "no debe ser el índice de email",
-  );
+  assert(!Object.prototype.hasOwnProperty.call(errTutor.keyPattern ?? {}, "email"), "no debe ser el índice de email");
   const mapeadoTutor = clasificarErrorDuplicadoReclamo(errTutor);
   assert(mapeadoTutor instanceof AppError, "debe mapear a AppError");
-  assert(
-    mapeadoTutor.code === "ERROR_INTERNO",
-    `código esperado ERROR_INTERNO, recibido ${mapeadoTutor.code}`,
-  );
+  assert(mapeadoTutor.code === "ERROR_INTERNO", `código esperado ERROR_INTERNO, recibido ${mapeadoTutor.code}`);
   assert(mapeadoTutor.httpStatus === 500, `status esperado 500, recibido ${mapeadoTutor.httpStatus}`);
-  assert(
-    mapeadoTutor.code !== "CORREO_DUPLICADO",
-    "un choque de usuarioId NO debe clasificarse como CORREO_DUPLICADO",
+  assert(mapeadoTutor.code !== "CORREO_DUPLICADO", "un choque de usuarioId NO debe clasificarse como CORREO_DUPLICADO");
+  console.log(
+    `  keyPattern=${JSON.stringify(errTutor.keyPattern)} -> ${mapeadoTutor.code} (${mapeadoTutor.httpStatus})`,
   );
-  console.log(`  keyPattern=${JSON.stringify(errTutor.keyPattern)} -> ${mapeadoTutor.code} (${mapeadoTutor.httpStatus})`);
 
   console.log("OK: el mapeo distingue por keyPattern (email => 409 reintentable; otro índice => 500).");
 } catch (err) {

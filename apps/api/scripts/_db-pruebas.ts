@@ -10,9 +10,7 @@ export interface BdPruebas {
 
 function assertBdPruebas(dbName: string, origen: string): void {
   if (!esBdDe("test", dbName)) {
-    throw new Error(
-      `Negado (${origen}): la BD '${dbName}' no es de pruebas (el nombre debe terminar en _pruebas)`,
-    );
+    throw new Error(`Negado (${origen}): la BD '${dbName}' no es de pruebas (el nombre debe terminar en _pruebas)`);
   }
 }
 

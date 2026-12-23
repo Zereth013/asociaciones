@@ -68,9 +68,7 @@ async function probarLoginConSesion(): Promise<void> {
   const cuerpo = JSON.parse(cuerpoTexto) as Record<string, unknown>;
 
   asegurar(respuesta.status === 200, `login devuelve 200; recibido ${respuesta.status}`);
-  const cabeceraCookie = respuesta.headers
-    .getSetCookie()
-    .find((valor) => valor.startsWith(`${NOMBRE_COOKIE}=`));
+  const cabeceraCookie = respuesta.headers.getSetCookie().find((valor) => valor.startsWith(`${NOMBRE_COOKIE}=`));
   asegurar(cabeceraCookie, `login devuelve Set-Cookie para ${NOMBRE_COOKIE}`);
   asegurar(/;\s*HttpOnly(?:;|$)/i.test(cabeceraCookie), "cookie HttpOnly");
   asegurar(/;\s*SameSite=Strict(?:;|$)/i.test(cabeceraCookie), "cookie SameSite=Strict");
@@ -126,9 +124,7 @@ async function probarLoginConSesion(): Promise<void> {
   await assert.rejects(
     () => sesionConMetadatosLargos.validate(),
     (error: unknown) =>
-      error instanceof mongoose.Error.ValidationError &&
-      Boolean(error.errors.ip) &&
-      Boolean(error.errors.userAgent),
+      error instanceof mongoose.Error.ValidationError && Boolean(error.errors.ip) && Boolean(error.errors.userAgent),
     "el esquema limita IP a 45 y userAgent a 255 caracteres",
   );
 

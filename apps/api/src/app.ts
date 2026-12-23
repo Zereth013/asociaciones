@@ -130,45 +130,32 @@ app.post("/api/auth/logout", async (req, res) => {
   res.status(200).end();
 });
 
-app.delete(
-  "/api/secciones/:id",
-  requiereSesion,
-  requiereRol("admin"),
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      await borrarSeccion(Array.isArray(id) ? (id[0] ?? "") : id);
-      res.status(200).end();
-    } catch (err) {
-      if (err instanceof AppError) {
-        res.status(err.httpStatus).json({ code: err.code, message: err.message });
-        return;
-      }
-      console.error("Error borrando sección:", err);
-      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+app.delete("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
+  try {
+    const id = req.params.id;
+    await borrarSeccion(Array.isArray(id) ? (id[0] ?? "") : id);
+    res.status(200).end();
+  } catch (err) {
+    if (err instanceof AppError) {
+      res.status(err.httpStatus).json({ code: err.code, message: err.message });
+      return;
     }
-  },
-);
+    console.error("Error borrando sección:", err);
+    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+  }
+});
 
-app.patch(
-  "/api/secciones/:id",
-  requiereSesion,
-  requiereRol("admin"),
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const seccion = await actualizarSeccion(
-        Array.isArray(id) ? (id[0] ?? "") : id,
-        req.body,
-      );
-      res.status(200).json(seccion);
-    } catch (err) {
-      if (err instanceof AppError) {
-        res.status(err.httpStatus).json({ code: err.code, message: err.message });
-        return;
-      }
-      console.error("Error actualizando sección:", err);
-      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
+  try {
+    const id = req.params.id;
+    const seccion = await actualizarSeccion(Array.isArray(id) ? (id[0] ?? "") : id, req.body);
+    res.status(200).json(seccion);
+  } catch (err) {
+    if (err instanceof AppError) {
+      res.status(err.httpStatus).json({ code: err.code, message: err.message });
+      return;
     }
-  },
-);
+    console.error("Error actualizando sección:", err);
+    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+  }
+});

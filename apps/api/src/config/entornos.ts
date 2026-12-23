@@ -12,7 +12,7 @@ const SUFIJOS = {
 // utilizamos 'as const' para que los tome como valores exactos y no solo como 3 strings genericos
 //relacionamos cada entorno con el sufiho  permitidos para sus bases de datos
 const SUFIJOS_RESERVADOS: readonly string[] = [...SUFIJOS.development, ...SUFIJOS.test];
-                          //solo lectura
+//solo lectura
 /**
  * Nombre de la base de una dirección MongoDB, o "" si no lo indica.
  * No usa `new URL`, que rechaza direcciones con varios servidores (`a:27017,b:27017`).

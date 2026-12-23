@@ -24,7 +24,10 @@ const db = mongoose.connection.db!;
 assert.equal(mongoose.connection.name, nombreBd);
 
 const indicesDe = async (coleccion: string) =>
-  (await db.collection(coleccion).indexes()).map((i) => i.name).filter((n) => n !== "_id_").sort();
+  (await db.collection(coleccion).indexes())
+    .map((i) => i.name)
+    .filter((n) => n !== "_id_")
+    .sort();
 
 async function puertoLibre(): Promise<number> {
   return new Promise((resolve) => {
@@ -165,7 +168,10 @@ try {
       let salud = 0;
       for (let i = 0; i < 100 && salud !== 200; i++) {
         await new Promise((r) => setTimeout(r, 100));
-        salud = await fetch(`${api.url}/health`).then((r) => r.status, () => 0);
+        salud = await fetch(`${api.url}/health`).then(
+          (r) => r.status,
+          () => 0,
+        );
       }
       assert.equal(salud, 200, api.salida());
       const login = await fetch(`${api.url}/api/auth/login`, { method: "POST" });

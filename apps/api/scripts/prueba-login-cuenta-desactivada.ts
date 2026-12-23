@@ -99,7 +99,11 @@ async function main(): Promise<void> {
   resultados.push(
     await ejecutar("cuenta desactivada + contraseña correcta -> 403 CUENTA_DESACTIVADA y sin cookie", async () => {
       resDesactivadaPasswordCorrecta = await postLogin(EMAIL_DESACTIVADO, PASSWORD_CONOCIDA);
-      asegurar(resDesactivadaPasswordCorrecta.status === 403, "status 403", `recibido ${resDesactivadaPasswordCorrecta.status}`);
+      asegurar(
+        resDesactivadaPasswordCorrecta.status === 403,
+        "status 403",
+        `recibido ${resDesactivadaPasswordCorrecta.status}`,
+      );
       const body = resDesactivadaPasswordCorrecta.body as Record<string, unknown>;
       asegurar(body?.code === "CUENTA_DESACTIVADA", "code CUENTA_DESACTIVADA", `recibido ${String(body?.code)}`);
       asegurar(
@@ -107,7 +111,11 @@ async function main(): Promise<void> {
         "message desactivada",
         `recibido ${String(body?.message)}`,
       );
-      asegurar(resDesactivadaPasswordCorrecta.setCookie.length === 0, "sin Set-Cookie", `recibido ${JSON.stringify(resDesactivadaPasswordCorrecta.setCookie)}`);
+      asegurar(
+        resDesactivadaPasswordCorrecta.setCookie.length === 0,
+        "sin Set-Cookie",
+        `recibido ${JSON.stringify(resDesactivadaPasswordCorrecta.setCookie)}`,
+      );
     }),
   );
 
@@ -116,31 +124,57 @@ async function main(): Promise<void> {
   await crearUsuarioDesactivado();
 
   resultados.push(
-    await ejecutar("cuenta desactivada + contraseña incorrecta -> 401 CREDENCIALES_NO_VALIDAS (genérico) y sin cookie", async () => {
-      resDesactivadaPasswordIncorrecta = await postLogin(EMAIL_DESACTIVADO, PASSWORD_INCORRECTA);
-      asegurar(resDesactivadaPasswordIncorrecta.status === 401, "status 401", `recibido ${resDesactivadaPasswordIncorrecta.status}`);
-      const body = resDesactivadaPasswordIncorrecta.body as Record<string, unknown>;
-      asegurar(body?.code === "CREDENCIALES_NO_VALIDAS", "code CREDENCIALES_NO_VALIDAS", `recibido ${String(body?.code)}`);
-      asegurar(body?.message === "Correo o contraseña incorrectos", "message genérico", `recibido ${String(body?.message)}`);
-      asegurar(resDesactivadaPasswordIncorrecta.setCookie.length === 0, "sin Set-Cookie", `recibido ${JSON.stringify(resDesactivadaPasswordIncorrecta.setCookie)}`);
-    }),
+    await ejecutar(
+      "cuenta desactivada + contraseña incorrecta -> 401 CREDENCIALES_NO_VALIDAS (genérico) y sin cookie",
+      async () => {
+        resDesactivadaPasswordIncorrecta = await postLogin(EMAIL_DESACTIVADO, PASSWORD_INCORRECTA);
+        asegurar(
+          resDesactivadaPasswordIncorrecta.status === 401,
+          "status 401",
+          `recibido ${resDesactivadaPasswordIncorrecta.status}`,
+        );
+        const body = resDesactivadaPasswordIncorrecta.body as Record<string, unknown>;
+        asegurar(
+          body?.code === "CREDENCIALES_NO_VALIDAS",
+          "code CREDENCIALES_NO_VALIDAS",
+          `recibido ${String(body?.code)}`,
+        );
+        asegurar(
+          body?.message === "Correo o contraseña incorrectos",
+          "message genérico",
+          `recibido ${String(body?.message)}`,
+        );
+        asegurar(
+          resDesactivadaPasswordIncorrecta.setCookie.length === 0,
+          "sin Set-Cookie",
+          `recibido ${JSON.stringify(resDesactivadaPasswordIncorrecta.setCookie)}`,
+        );
+      },
+    ),
   );
 
   // Comparación: contraseña incorrecta contra cuenta desactivada NO debe revelar estado (igual que cuenta inexistente).
   await limpiarEstado();
   resultados.push(
-    await ejecutar("cuenta desactivada+pass incorrecta responde igual que cuenta inexistente (no revela estado)", async () => {
-      resInexistente = await postLogin(EMAIL_INEXISTENTE, PASSWORD_INCORRECTA);
-      // re-ejecutar contra desactivada para comparar en mismo momento/forma
-      await limpiarEstado();
-      await crearUsuarioDesactivado();
-      resDesactivadaPasswordIncorrecta = await postLogin(EMAIL_DESACTIVADO, PASSWORD_INCORRECTA);
-      assert.deepStrictEqual(
-        { status: resDesactivadaPasswordIncorrecta.status, body: resDesactivadaPasswordIncorrecta.body, setCookie: resDesactivadaPasswordIncorrecta.setCookie },
-        { status: resInexistente.status, body: resInexistente.body, setCookie: resInexistente.setCookie },
-        "no debe distinguir cuenta desactivada de inexistente cuando la contraseña es incorrecta",
-      );
-    }),
+    await ejecutar(
+      "cuenta desactivada+pass incorrecta responde igual que cuenta inexistente (no revela estado)",
+      async () => {
+        resInexistente = await postLogin(EMAIL_INEXISTENTE, PASSWORD_INCORRECTA);
+        // re-ejecutar contra desactivada para comparar en mismo momento/forma
+        await limpiarEstado();
+        await crearUsuarioDesactivado();
+        resDesactivadaPasswordIncorrecta = await postLogin(EMAIL_DESACTIVADO, PASSWORD_INCORRECTA);
+        assert.deepStrictEqual(
+          {
+            status: resDesactivadaPasswordIncorrecta.status,
+            body: resDesactivadaPasswordIncorrecta.body,
+            setCookie: resDesactivadaPasswordIncorrecta.setCookie,
+          },
+          { status: resInexistente.status, body: resInexistente.body, setCookie: resInexistente.setCookie },
+          "no debe distinguir cuenta desactivada de inexistente cuando la contraseña es incorrecta",
+        );
+      },
+    ),
   );
 
   const ok = resultados.every(Boolean);

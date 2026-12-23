@@ -88,12 +88,7 @@ function pedirDelete(id: string, token?: string): Promise<Response> {
   return fetch(`${baseUrl}/api/secciones/${id}`, { method: "DELETE", headers });
 }
 
-async function assertErrorJson(
-  respuesta: Response,
-  status: number,
-  code: string,
-  caso: string,
-): Promise<void> {
+async function assertErrorJson(respuesta: Response, status: number, code: string, caso: string): Promise<void> {
   assert.equal(respuesta.status, status, `${caso}: HTTP ${status} (recibido ${respuesta.status})`);
   const cuerpo = (await respuesta.json()) as Record<string, unknown>;
   assert.equal(cuerpo.code, code, `${caso}: código ${code}`);
@@ -105,11 +100,7 @@ async function probarCambioNombre(): Promise<void> {
   const admin = await crearIdentidad("admin");
   const seccionId = await crearSeccion();
 
-  const respuesta = await pedirPatch(
-    seccionId.toString(),
-    { nombre: "  Manada Waingunga  " },
-    admin.token,
-  );
+  const respuesta = await pedirPatch(seccionId.toString(), { nombre: "  Manada Waingunga  " }, admin.token);
   assert.equal(respuesta.status, 200, `1) cambiar nombre: HTTP 200 (recibido ${respuesta.status})`);
   const cuerpo = (await respuesta.json()) as { nombre: string };
   assert.equal(cuerpo.nombre, "Manada Waingunga", "1) respuesta contiene nombre normalizado");
@@ -127,11 +118,7 @@ async function probarDesactivarConservaResponsables(): Promise<void> {
   const resp2 = new mongoose.Types.ObjectId();
   const seccionId = await crearSeccion([resp1, resp2]);
 
-  const respuesta = await pedirPatch(
-    seccionId.toString(),
-    { activa: false },
-    admin.token,
-  );
+  const respuesta = await pedirPatch(seccionId.toString(), { activa: false }, admin.token);
   assert.equal(respuesta.status, 200, `2) activa false: HTTP 200 (recibido ${respuesta.status})`);
 
   const enBd = await Seccion.findById(seccionId).lean();

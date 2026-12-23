@@ -18,7 +18,10 @@ try {
 
   const usuarioIndex = indexes.find((index) => index.name === "idx_sesion_usuario");
   assert.deepStrictEqual(usuarioIndex?.key, { usuarioId: 1 });
-  assert.ok(indexes.every((index) => index.expireAfterSeconds === undefined), "sesiones no debe tener índice TTL");
+  assert.ok(
+    indexes.every((index) => index.expireAfterSeconds === undefined),
+    "sesiones no debe tener índice TTL",
+  );
 } finally {
   await desconectarBd();
 }

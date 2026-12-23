@@ -36,6 +36,4 @@ const socioSchema = new mongoose.Schema<Socio>(
   { timestamps: true, collection: "socios" },
 );
 
-export const Socio =
-  (mongoose.models.Socio as Model<Socio>) ??
-  mongoose.model<Socio>("Socio", socioSchema);
+export const Socio = (mongoose.models.Socio as Model<Socio>) ?? mongoose.model<Socio>("Socio", socioSchema);

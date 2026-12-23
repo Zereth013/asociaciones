@@ -71,10 +71,7 @@ async function registrarIntentoFallido(invitacionId: Types.ObjectId): Promise<vo
           estado: {
             $cond: [
               {
-                $gte: [
-                  { $add: [{ $ifNull: ["$intentosFallidos", 0] }, 1] },
-                  MAX_INTENTOS_FALLIDOS,
-                ],
+                $gte: [{ $add: [{ $ifNull: ["$intentosFallidos", 0] }, 1] }, MAX_INTENTOS_FALLIDOS],
               },
               "cancelada",
               "$estado",
@@ -173,11 +170,7 @@ export async function reclamarInvitacion(input: unknown) {
           // Dos invitaciones para el mismo correo nuevo: la otra transacción
           // ganó y creó la cuenta. La nuestra se revierte y la invitación
           // vuelve a pendiente; el reintento toma la rama de cuenta existente.
-          throw new AppError(
-            "CONFLICTO_RECLAMO",
-            409,
-            "El reclamo entró en conflicto; vuelve a intentarlo",
-          );
+          throw new AppError("CONFLICTO_RECLAMO", 409, "El reclamo entró en conflicto; vuelve a intentarlo");
         }
         usuario = usuarioEncontrado;
       } else {
@@ -185,13 +178,15 @@ export async function reclamarInvitacion(input: unknown) {
           throw new AppError("ERROR_INTERNO", 500, "Falta el hash de la contraseña");
         }
         const [creado] = await Usuario.create(
-          [{
-            email: correo,
-            passwordHash: hashPrecalculado,
-            rol: ROL_TUTOR,
-            activo: true,
-            emailVerificadoEn: null, // deuda condicionada en README
-          }],
+          [
+            {
+              email: correo,
+              passwordHash: hashPrecalculado,
+              rol: ROL_TUTOR,
+              activo: true,
+              emailVerificadoEn: null, // deuda condicionada en README
+            },
+          ],
           { session: tx },
         );
         usuario = creado;
@@ -212,10 +207,7 @@ export async function reclamarInvitacion(input: unknown) {
         perfil = tutorPrevio;
       } else {
         const { nombre, apellidos, telefono } = datosTutor;
-        const [creado] = await Tutor.create(
-          [{ usuarioId: usuario._id, nombre, apellidos, telefono }],
-          { session: tx },
-        );
+        const [creado] = await Tutor.create([{ usuarioId: usuario._id, nombre, apellidos, telefono }], { session: tx });
         perfil = creado;
       }
 

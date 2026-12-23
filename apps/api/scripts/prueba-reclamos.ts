@@ -132,10 +132,30 @@ const invitacionMix = await Invitacion.findOne({ tokenHash: tokenHash(tokenMix) 
 
 const respuestasMix = await Promise.allSettled([
   reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
 ]);
 const codigosMix = respuestasMix.map((r) => (r.status === "fulfilled" ? "OK" : codigo(r.reason)));
 codigosMix.forEach((c, i) => console.log(`  intento ${i + 1}: ${c}`));
@@ -145,10 +165,7 @@ console.log(`  estado=${docMix?.estado} intentosFallidos=${docMix?.intentosFalli
 // Ambos resultados son válidos según quién gane la carrera:
 // - la correcta gana antes del 5.º fallo => usada
 // - el 5.º fallo gana antes => cancelada
-assert(
-  docMix?.estado === "usada" || docMix?.estado === "cancelada",
-  "el estado final debe ser usada o cancelada",
-);
+assert(docMix?.estado === "usada" || docMix?.estado === "cancelada", "el estado final debe ser usada o cancelada");
 assert(
   !((docMix?.intentosFallidos ?? 0) >= 5 && docMix?.estado === "pendiente"),
   "nunca debe quedar pendiente con 5 o más fallos",
@@ -177,7 +194,9 @@ codigos.forEach((c, i) => console.log(`invitación ${i === 0 ? "A" : "B"}: ${c}`
 
 for (const [i, token] of tokens.entries()) {
   const doc = await Invitacion.findOne({ tokenHash: tokenHash(token) }).lean();
-  console.log(`  invitación ${i === 0 ? "A" : "B"} después: estado=${doc?.estado} vinculada=${Boolean(doc?.usuarioVinculadoId)}`);
+  console.log(
+    `  invitación ${i === 0 ? "A" : "B"} después: estado=${doc?.estado} vinculada=${Boolean(doc?.usuarioVinculadoId)}`,
+  );
 }
 
 // Comportamiento esperado (MVP): la transacción perdedora se revierte y el
@@ -192,8 +211,14 @@ const perdedor = codigos.findIndex((c) => c === "CORREO_DUPLICADO" || c === "CON
 const ganador = codigos.findIndex((c) => c === "OK");
 const docGanador = await Invitacion.findOne({ tokenHash: tokenHash(tokens[ganador]) }).lean();
 const docPerdedor = await Invitacion.findOne({ tokenHash: tokenHash(tokens[perdedor]) }).lean();
-assert(docGanador?.estado === "usada" && Boolean(docGanador.usuarioVinculadoId), "la ganadora debe quedar usada y vinculada");
-assert(docPerdedor?.estado === "pendiente" && !docPerdedor.usuarioVinculadoId, "la perdedora debe volver a pendiente sin vincular");
+assert(
+  docGanador?.estado === "usada" && Boolean(docGanador.usuarioVinculadoId),
+  "la ganadora debe quedar usada y vinculada",
+);
+assert(
+  docPerdedor?.estado === "pendiente" && !docPerdedor.usuarioVinculadoId,
+  "la perdedora debe volver a pendiente sin vincular",
+);
 
 const reintento = await reclamarInvitacion({
   token: tokens[perdedor],

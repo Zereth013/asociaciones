@@ -45,5 +45,4 @@ const invitacionSchema = new mongoose.Schema<Invitacion>(
 invitacionSchema.index({ tokenHash: 1 }, { unique: true, name: "uq_invitacion_token" });
 
 export const Invitacion =
-  (mongoose.models.Invitacion as Model<Invitacion>) ??
-  mongoose.model<Invitacion>("Invitacion", invitacionSchema);
+  (mongoose.models.Invitacion as Model<Invitacion>) ?? mongoose.model<Invitacion>("Invitacion", invitacionSchema);

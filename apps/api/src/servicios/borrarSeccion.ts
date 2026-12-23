@@ -8,20 +8,13 @@ const CON_HISTORIAL = new AppError(
   409,
   "La sección tiene historial y no se puede borrar. Desactívala en su lugar.",
 );
-const NO_ENCONTRADA = new AppError(
-  "SECCION_NO_ENCONTRADA",
-  404,
-  "No se encontró la sección",
-);
+const NO_ENCONTRADA = new AppError("SECCION_NO_ENCONTRADA", 404, "No se encontró la sección");
 
 /**
  * Comprueba si la sección tiene referencias en asignaciones, auditoría,
  * actividades o inscripciones dentro de la misma sesión transaccional (D-36).
  */
-export async function tieneReferencias(
-  seccionId: Types.ObjectId,
-  session: ClientSession,
-): Promise<boolean> {
+export async function tieneReferencias(seccionId: Types.ObjectId, session: ClientSession): Promise<boolean> {
   const db = mongoose.connection.db;
   if (!db) throw new Error("Sin conexión a BD");
 
@@ -30,10 +23,9 @@ export async function tieneReferencias(
   }
 
   if (
-    await db.collection("auditoria_seccion").findOne(
-      { $or: [{ seccionOrigenId: seccionId }, { seccionDestinoId: seccionId }] },
-      { session },
-    )
+    await db
+      .collection("auditoria_seccion")
+      .findOne({ $or: [{ seccionOrigenId: seccionId }, { seccionDestinoId: seccionId }] }, { session })
   ) {
     return true;
   }
@@ -45,11 +37,7 @@ export async function tieneReferencias(
   const actividadIds = actividades.map((actividad) => actividad._id);
   const hayInscripciones =
     actividadIds.length > 0 &&
-    Boolean(
-      await db
-        .collection("inscripciones")
-        .findOne({ actividadId: { $in: actividadIds } }, { session }),
-    );
+    Boolean(await db.collection("inscripciones").findOne({ actividadId: { $in: actividadIds } }, { session }));
 
   return actividades.length > 0 || hayInscripciones;
 }

@@ -73,9 +73,7 @@ export async function prepararIndices(modelos: ModeloConIndices[], modo: ModoInd
     try {
       await indice.crear();
     } catch (err) {
-      throw new ErrorIndices(
-        `No se pudo crear el índice ${indice.coleccion}.${indice.nombre}. ${explicarFallo(err)}`,
-      );
+      throw new ErrorIndices(`No se pudo crear el índice ${indice.coleccion}.${indice.nombre}. ${explicarFallo(err)}`);
     }
   }
 }

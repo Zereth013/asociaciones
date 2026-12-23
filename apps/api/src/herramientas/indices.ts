@@ -34,8 +34,7 @@ async function borrar(referencia: string): Promise<void> {
   console.log(`Borrado: ${coleccion}.${nombre}`);
 }
 
-const opcionValida =
-  opcion === undefined || opcion === "--crear" || (opcion === "--borrar" && Boolean(objetivo));
+const opcionValida = opcion === undefined || opcion === "--crear" || (opcion === "--borrar" && Boolean(objetivo));
 
 if (!opcionValida) {
   console.error(USO);

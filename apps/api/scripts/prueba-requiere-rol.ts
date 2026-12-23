@@ -106,10 +106,7 @@ async function probarAccesosDenegados(): Promise<void> {
   await assertDenegado(await pedir("/api/prueba-rol-admin", socio.token), "socio en ruta de admin");
 
   const responsable = await crearIdentidad("responsable");
-  await assertDenegado(
-    await pedir("/api/prueba-rol-admin", responsable.token),
-    "responsable en ruta solo de admin",
-  );
+  await assertDenegado(await pedir("/api/prueba-rol-admin", responsable.token), "responsable en ruta solo de admin");
 
   const admin = await crearIdentidad("admin");
   await assertDenegado(await pedir("/api/prueba-rol-vacio", admin.token), "lista de roles vacía");
@@ -129,22 +126,13 @@ async function probarAccesosPermitidos(): Promise<void> {
   await assertPermitido(await pedir("/api/prueba-rol-gestion", admin.token), "admin en ruta de gestión");
 
   const responsable = await crearIdentidad("responsable");
-  await assertPermitido(
-    await pedir("/api/prueba-rol-gestion", responsable.token),
-    "responsable en ruta de gestión",
-  );
+  await assertPermitido(await pedir("/api/prueba-rol-gestion", responsable.token), "responsable en ruta de gestión");
 
   // El rol se lee de la BD en cada petición, no del token ni de la sesión.
   const cambio = await crearIdentidad("familia");
-  await assertDenegado(
-    await pedir("/api/prueba-rol-gestion", cambio.token),
-    "familia antes del cambio de rol",
-  );
+  await assertDenegado(await pedir("/api/prueba-rol-gestion", cambio.token), "familia antes del cambio de rol");
   await Usuario.updateOne({ _id: cambio.usuarioId }, { $set: { rol: "admin" } });
-  await assertPermitido(
-    await pedir("/api/prueba-rol-gestion", cambio.token),
-    "mismo usuario tras subir a admin en BD",
-  );
+  await assertPermitido(await pedir("/api/prueba-rol-gestion", cambio.token), "mismo usuario tras subir a admin en BD");
 
   console.log("OK - accesos permitidos y rol leído de BD en cada petición");
 }

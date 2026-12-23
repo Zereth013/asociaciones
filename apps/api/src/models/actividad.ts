@@ -83,5 +83,4 @@ actividadSchema.index({ secciones: 1 }, { name: "idx_actividad_secciones" });
 actividadSchema.index({ estado: 1, fechaInicio: 1 }, { name: "idx_actividad_estado_fecha" });
 
 export const Actividad =
-  (mongoose.models.Actividad as Model<IActividad>) ??
-  mongoose.model<IActividad>("Actividad", actividadSchema);
+  (mongoose.models.Actividad as Model<IActividad>) ?? mongoose.model<IActividad>("Actividad", actividadSchema);

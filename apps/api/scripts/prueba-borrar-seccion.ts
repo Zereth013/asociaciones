@@ -84,12 +84,7 @@ function pedirDelete(id: string, token?: string): Promise<Response> {
   return fetch(`${baseUrl}/api/secciones/${id}`, { method: "DELETE", headers });
 }
 
-async function assertErrorJson(
-  respuesta: Response,
-  status: number,
-  code: string,
-  caso: string,
-): Promise<void> {
+async function assertErrorJson(respuesta: Response, status: number, code: string, caso: string): Promise<void> {
   assert.equal(respuesta.status, status, `${caso}: HTTP ${status} (recibido ${respuesta.status})`);
   const texto = await respuesta.text();
   let cuerpo: Record<string, unknown>;
@@ -204,10 +199,7 @@ async function probarSeccionConActividad(): Promise<void> {
       "SECCION_CON_HISTORIAL",
       `3) actividad en ${estado}`,
     );
-    assert.ok(
-      await Seccion.findById(seccionId).lean(),
-      `3) actividad en ${estado}: la sección sigue existiendo`,
-    );
+    assert.ok(await Seccion.findById(seccionId).lean(), `3) actividad en ${estado}: la sección sigue existiendo`);
   }
   console.log("OK 3 - sección con actividad (cuatro estados) -> 409 SECCION_CON_HISTORIAL");
 }
@@ -248,12 +240,7 @@ async function probarInexistenteEIdInvalido(): Promise<void> {
     "SECCION_NO_ENCONTRADA",
     "5a) sección inexistente",
   );
-  await assertErrorJson(
-    await pedirDelete("abc", admin.token),
-    404,
-    "SECCION_NO_ENCONTRADA",
-    "5b) id inválido (abc)",
-  );
+  await assertErrorJson(await pedirDelete("abc", admin.token), 404, "SECCION_NO_ENCONTRADA", "5b) id inválido (abc)");
   console.log("OK 5 - sección inexistente e id inválido -> 404 SECCION_NO_ENCONTRADA");
 }
 
@@ -312,10 +299,9 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
           { session: tx },
         ).lean();
         if (!seccion) throw new Error("SECCION_NO_ENCONTRADA");
-        await AsignacionSeccion.create(
-          [{ socioId, seccionId, fechaInicio: new Date(), fechaFin: null }],
-          { session: tx },
-        );
+        await AsignacionSeccion.create([{ socioId, seccionId, fechaInicio: new Date(), fechaFin: null }], {
+          session: tx,
+        });
       });
       return "ok";
     } catch {
@@ -366,14 +352,8 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
 
   const borro = resDelete.status === 200;
   const rechazoBorrado = resDelete.status === 409;
-  assert.ok(
-    borro || rechazoBorrado,
-    `7) DELETE debe responder 200 o 409 (recibido ${resDelete.status})`,
-  );
-  assert.ok(
-    !(borro && resAlta === "ok"),
-    "7) nunca pueden triunfar a la vez DELETE 200 y alta de asignación",
-  );
+  assert.ok(borro || rechazoBorrado, `7) DELETE debe responder 200 o 409 (recibido ${resDelete.status})`);
+  assert.ok(!(borro && resAlta === "ok"), "7) nunca pueden triunfar a la vez DELETE 200 y alta de asignación");
   assert.equal(
     borro,
     seccionDespues === null,
@@ -381,11 +361,7 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
   );
 
   if (seccionDespues !== null) {
-    assert.equal(
-      asignacionesDespues,
-      1,
-      "7) si la sección existe después, debe tener su asignación",
-    );
+    assert.equal(asignacionesDespues, 1, "7) si la sección existe después, debe tener su asignación");
   } else {
     assert.equal(
       asignacionesDespues,
@@ -394,9 +370,7 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     );
   }
 
-  console.log(
-    `OK 7 - concurrencia DELETE (${resDelete.status}) vs alta (${resAlta}): estado consistente`,
-  );
+  console.log(`OK 7 - concurrencia DELETE (${resDelete.status}) vs alta (${resAlta}): estado consistente`);
 }
 
 try {

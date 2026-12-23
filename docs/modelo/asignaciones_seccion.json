@@ -1,7 +1,7 @@
 {
   "_id": "ObjectId(...)",
-  "socioId":"ObjectId -> socios",
+  "socioId": "ObjectId -> socios",
   "seccionId": "ObjectId -> secciones",
-  "fechaInicio":"date",
-  "fechaFin":"date | null"
+  "fechaInicio": "date",
+  "fechaFin": "date | null"
 }

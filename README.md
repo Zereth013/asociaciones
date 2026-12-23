@@ -44,7 +44,7 @@ The API listens on `http://localhost:3000` and the web app on `http://localhost:
 
 The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at a test database with `$env:MONGODB_URI = "mongodb://127.0.0.1:27017/asociaciones_pruebas"`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
 
-The Angular workspace is at the repository root, so `ng serve` also works when started from `apps/api`.
+The Angular workspace is in `apps/web`: run Angular CLI commands from that folder (for example `npx ng serve`), or use the npm scripts with `--workspace apps/web`.
 
 <!-- TODO: add a screenshot of the landing page under docs/screenshots/ -->
 

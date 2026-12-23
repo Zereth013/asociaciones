@@ -10,7 +10,7 @@ Foundation for a management platform for associations, inspired by a local scout
 - Zod-validated environment configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`, `PUBLIC_URL`). `NODE_ENV` is required and the database name must match it, or the API does not start (see [ADR 0002](docs/adr/0002-entornos-y-portabilidad.md)).
 - MongoDB connection through Mongoose with retry on startup.
 - `GET /health` endpoint.
-- Docker Compose definition for MongoDB 9.0.2: a development server and a separate test server, each a single-node replica set.
+- Docker Compose definition for MongoDB 9.0.9: a development server and a separate test server, each a single-node replica set.
 - Architectural decision record: [modular monolith over microservices](docs/adr/0001-monolito-modular.md).
 
 ## Stack

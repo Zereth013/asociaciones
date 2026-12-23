@@ -39,6 +39,10 @@ jobs:
       - name: Compilar
         run: npm run build --workspaces
 
+      # MongoDB depende del kernel de la máquina; como aviso se ve sin abrir el registro.
+      - name: Kernel de la máquina
+        run: echo "::notice title=Kernel::$(uname -r) | $(cat /proc/version_signature)"
+
       - name: Arrancar MongoDB de pruebas
         run: docker compose up -d --wait mongo-pruebas
 

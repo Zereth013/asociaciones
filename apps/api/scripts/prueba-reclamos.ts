@@ -119,13 +119,6 @@ assert(
 assert(docPar?.intentosFallidos === 5, "el contador concurrente debe quedar exactamente en 5");
 assert(docPar?.estado === "cancelada", "tras 5 fallos concurrentes la invitación debe quedar cancelada");
 
-if (process.env.SOLO_CONTADOR === "1") {
-  console.log("Omitiendo pruebas con transacciones (1c y 2): MongoDB standalone no admite transacciones");
-  console.log("OK: aserciones de contador (1 y 1b) pasaron");
-  await desconectarBd();
-  process.exit(0);
-}
-
 console.log("=== 1c) Un acierto concurrente con cuatro fallos ===");
 await reiniciarBdPruebas();
 const tutorMixEmail = `tutor-mix-${Date.now()}@ejemplo.com`;
@@ -167,8 +160,6 @@ const inval = codigosMix.filter((c) => c === "INVITACION_NO_VALIDA").length;
 console.log(`  resumen: OK=${oks} CREDENCIALES_NO_VALIDAS=${cred} INVITACION_NO_VALIDA=${inval}`);
 assert(oks <= 1, "como mucho un reclamo correcto puede tener éxito");
 assert(cred + inval + oks === 5, "todas las respuestas deben estar clasificadas");
-
-// (el gate SOLO_CONTADOR está antes de 1c)
 
 console.log("=== 2) Dos invitaciones, mismo correo nuevo, en paralelo ===");
 await reiniciarBdPruebas();

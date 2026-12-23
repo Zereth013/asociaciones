@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import mongoose, { type Types } from "mongoose";
 import { app } from "../src/app.js";
 import { SESION_COOKIE } from "../src/config/cookies.js";
+import { Actividad } from "../src/models/actividad.js";
 import { AsignacionSeccion } from "../src/models/asignacionSeccion.js";
 import { Seccion } from "../src/models/seccion.js";
 import { Sesion } from "../src/models/sesiones.js";
@@ -40,6 +41,7 @@ async function limpiarEstado(): Promise<void> {
     "secciones",
     "asignaciones_seccion",
     "auditoria_seccion",
+    "actividades",
   );
   ordenSiguiente = 1;
 }
@@ -181,9 +183,33 @@ async function probarSeccionConAuditoriaSinAsignaciones(): Promise<void> {
   console.log("OK 2 - auditoría sin asignaciones (destino y origen) -> 409 SECCION_CON_HISTORIAL");
 }
 
-// 3) Sección con actividad -> PENDIENTE del modelo de actividades.
+// 3) Sección con actividad, en cualquier estado (D-36) -> 409, y la sección sigue.
 async function probarSeccionConActividad(): Promise<void> {
-  console.log("PENDIENTE 3 - sección con actividad: pendiente del modelo de actividades");
+  for (const estado of ["borrador", "publicada", "cerrada", "cancelada"] as const) {
+    await limpiarEstado();
+    const admin = await crearIdentidad("admin");
+    const seccionId = await crearSeccion();
+    await Actividad.create({
+      titulo: `Actividad ${estado}`,
+      secciones: [seccionId],
+      creadoPor: admin.usuarioId,
+      estado,
+      fechaInicio: new Date(),
+      fechaFin: new Date(Date.now() + 60_000),
+    });
+
+    await assertErrorJson(
+      await pedirDelete(seccionId.toString(), admin.token),
+      409,
+      "SECCION_CON_HISTORIAL",
+      `3) actividad en ${estado}`,
+    );
+    assert.ok(
+      await Seccion.findById(seccionId).lean(),
+      `3) actividad en ${estado}: la sección sigue existiendo`,
+    );
+  }
+  console.log("OK 3 - sección con actividad (cuatro estados) -> 409 SECCION_CON_HISTORIAL");
 }
 
 // 4) Sección vacía -> 200, y Sesion, Asignacion y Seccion no tienen rastro de ella.
@@ -373,13 +399,6 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
   );
 }
 
-// 8) Concurrencia DELETE vs PATCH /api/secciones/:id -> PENDIENTE hasta implementar PATCH.
-async function probarConcurrenciaDeleteYPatch(): Promise<void> {
-  console.log(
-    "PENDIENTE 8 - concurrencia DELETE vs PATCH /api/secciones/:id: pendiente de implementar PATCH",
-  );
-}
-
 try {
   console.log(`BD de pruebas: ${dbName}`);
   await Usuario.init();
@@ -395,7 +414,6 @@ try {
   await probarInexistenteEIdInvalido();
   await probarRolesSinPermiso();
   await probarConcurrenciaDeleteYAltaAsignacion();
-  await probarConcurrenciaDeleteYPatch();
 } catch (err) {
   const mensaje = err instanceof Error ? (err.stack ?? err.message) : String(err);
   console.error(`FALLO - prueba-borrar-seccion\n${mensaje}`);

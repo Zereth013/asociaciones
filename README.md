@@ -74,6 +74,10 @@ npm run format:check  # check the format without writing
 
 The shared settings are in `eslint.config.mjs`, `.prettierrc.json` and `.editorconfig`. `.gitattributes` keeps LF line endings on every system, including Windows.
 
+## Continuous integration
+
+On every push and pull request, GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) installs from the lockfile on a clean Linux machine, checks format, lint and types, builds both apps and runs `npm test` against `mongo-pruebas`. It needs no secrets.
+
 ## Decisions and next steps
 
 - Decision: modular monolith with clear module boundaries. Microservices were considered and deferred; see the ADR.

@@ -3,7 +3,8 @@ import mongoose from "mongoose";
 import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { Tutor } from "../src/models/tutor.js";
 import { Usuario } from "../src/models/usuario.js";
-import { AppError, clasificarErrorDuplicadoReclamo } from "../src/servicios/reclamarInvitacion.js";
+import { clasificarErrorDuplicadoReclamo } from "../src/servicios/reclamarInvitacion.js";
+import { AppError } from "../src/compartido/errores/index.js";
 
 /**
  * Prueba de integración (BD real): verifica que el mapeo de E11000 distingue

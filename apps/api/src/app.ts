@@ -9,7 +9,8 @@ import { Sesion } from "./models/sesiones.js";
 import { actualizarSeccion } from "./servicios/actualizarSeccion.js";
 import { borrarSeccion } from "./servicios/borrarSeccion.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
-import { AppError, reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
+import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
+import { AppError } from "./compartido/errores/index.js";
 
 export const app = express();
 

@@ -4,7 +4,8 @@ import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-prue
 import { Invitacion } from "../src/models/invitacion.js";
 import { Socio } from "../src/models/socio.js";
 import { Usuario } from "../src/models/usuario.js";
-import { AppError, reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
+import { reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
+import { AppError } from "../src/compartido/errores/index.js";
 
 await conectarBdPruebas();
 await reiniciarBdPruebas();

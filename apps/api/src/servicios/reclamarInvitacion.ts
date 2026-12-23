@@ -6,17 +6,7 @@ import { Invitacion } from "../models/invitacion.js";
 import { Socio } from "../models/socio.js";
 import { Tutor } from "../models/tutor.js";
 import { Usuario, type Rol } from "../models/usuario.js";
-
-export class AppError extends Error {
-  constructor(
-    public readonly code: string,
-    public readonly httpStatus: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AppError";
-  }
-}
+import { AppError } from "../compartido/errores/index.js";
 
 // Exportado para pruebas de integración: mapea un E11000 real del driver.
 export function clasificarErrorDuplicadoReclamo(err: mongoose.mongo.MongoServerError): AppError {

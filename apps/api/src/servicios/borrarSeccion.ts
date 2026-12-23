@@ -1,7 +1,7 @@
 import mongoose, { type ClientSession, type Types } from "mongoose";
 import { Seccion } from "../models/seccion.js";
 import { obtenerHookAntesDeBorrar } from "./borrarSeccion.hooks-test.js";
-import { AppError } from "./reclamarInvitacion.js";
+import { AppError } from "../compartido/errores/index.js";
 
 const CON_HISTORIAL = new AppError(
   "SECCION_CON_HISTORIAL",

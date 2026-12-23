@@ -1,0 +1,116 @@
+# API HTTP: rutas, sesiones y errores
+
+Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el modelo de datos](modelo/README.md#4-decisiones-cerradas). El código está en [apps/api/src](../apps/api/src/).
+
+## Rutas
+
+| Método y ruta                     | Acceso                            | Descripción                              |
+| --------------------------------- | --------------------------------- | ---------------------------------------- |
+| `GET /health`                     | Público                           | `{"status":"ok"}`. No comprueba la base  |
+| `POST /api/invitaciones/reclamar` | Público, con enlace de invitación | Vincula una cuenta de familia a un socio |
+| `POST /api/auth/login`            | Público                           | Abre una sesión                          |
+| `POST /api/auth/logout`           | Público                           | Cierra la sesión                         |
+| `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
+| `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
+
+No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni actividades, ni para listarlos.
+
+## Generalidades
+
+- Los cuerpos se envían y se devuelven en JSON. Los errores de las rutas tienen la forma `{"code":"...","message":"..."}`. El cliente debe decidir por `code`, no por el texto ni solo por el estado HTTP.
+- Mientras la API comprueba los índices de la base al arrancar, todo `/api` responde `503` con `SERVICIO_NO_DISPONIBLE`. `/health` responde desde el principio. Ver [la guía de MongoDB](operacion/mongodb.md#índices).
+- No hay aún un manejador de errores común: un JSON mal formado o una ruta inexistente devuelven la página HTML por defecto de Express.
+
+## Iniciar sesión: `POST /api/auth/login`
+
+**Entrada:** `email` (formato válido) y `password` (8 a 128 caracteres). Se validan antes de tocar la base de datos. El correo se normaliza a minúsculas y sin espacios.
+
+**Éxito (`200`):** `{"usuario":{"_id":"...","email":"...","rol":"..."}}` y la cookie de sesión. El token no va en el cuerpo, y `passwordHash` no se devuelve nunca.
+
+| Situación                                     | Código                    | HTTP | Mensaje                                                |
+| --------------------------------------------- | ------------------------- | ---: | ------------------------------------------------------ |
+| Entrada no válida                             | `DATOS_INVALIDOS`         |  400 | Datos de entrada no válidos                            |
+| Credenciales incorrectas o cuenta inexistente | `CREDENCIALES_NO_VALIDAS` |  401 | Correo o contraseña incorrectos                        |
+| Contraseña correcta, cuenta desactivada       | `CUENTA_DESACTIVADA`      |  403 | Tu cuenta está desactivada; contacta con la asociación |
+| Fallo inesperado                              | `ERROR_INTERNO`           |  500 | Error interno                                          |
+
+**Orden de comprobación:** 1) validar la entrada; 2) buscar la cuenta; 3) verificar la contraseña con Argon2, también si la cuenta no existe; 4) solo si es correcta, comprobar `activo`. Así no se revela el estado de una cuenta a quien no acierta la contraseña (D-30).
+
+**Limitaciones conocidas:**
+
+- El login **no tiene límite de intentos**.
+- El tiempo de respuesta difiere ligeramente según exista la cuenta, aunque ambos casos ejecutan Argon2. Aceptado.
+
+## Sesiones (D-29, D-31)
+
+Al iniciar sesión se genera un token aleatorio de 256 bits. La cookie `sid` lo contiene en claro; la base guarda solo su hash SHA-256.
+
+| Atributo de la cookie | Valor                          |
+| --------------------- | ------------------------------ |
+| `HttpOnly`            | Sí                             |
+| `SameSite`            | `Strict`                       |
+| `Path`                | `/`                            |
+| Caducidad             | 24 horas, sin renovación       |
+| `Secure`              | Solo con `NODE_ENV=production` |
+
+En desarrollo se emite sin `Secure` porque muchos navegadores no guardarían la cookie en `http://localhost`. Para evitar que un servidor la emita así por error, la API no arranca si `PUBLIC_URL` es `https://` y `NODE_ENV` no es `production`. Las sesiones no se firman, por lo que no hay ningún secreto de firma que configurar.
+
+El documento de la colección `sesiones` tiene `usuarioId`, `tokenHash`, `expiraEn`, `revocadaEn`, `ultimoUso`, `ip` (máximo 45 caracteres), `userAgent` (máximo 255) y `createdAt`.
+
+- La sesión se guarda **antes** de enviar la cookie. Si la escritura falla, el login devuelve `500` sin cookie.
+- Si la sesión se guarda pero la respuesta no llega al cliente, queda una sesión huérfana hasta que caduca. Sin el token no se puede usar.
+- `ultimoUso` se escribe al crear la sesión y no se actualiza; se hará cuando haya un caso que lo necesite.
+- Las sesiones caducadas dejan de valer, pero **no se borran** de la base.
+- **Pendiente de privacidad:** actualizar la política para indicar que se guardan IP y _user agent_, y definir su plazo de conservación.
+
+## Cerrar sesión: `POST /api/auth/logout`
+
+Responde siempre `200` sin cuerpo y borra la cookie, haya o no sesión. Si la cookie corresponde a una sesión vigente, la marca como revocada (`revocadaEn`).
+
+**Si falla la base de datos:** responde `200`, borra la cookie y registra el error, pero la sesión sigue vigente en el servidor hasta que caduque. Quien conserve el token podría seguir usándolo hasta entonces. Se acepta en el MVP; se revisará si algún caso exige revocación inmediata.
+
+## Rutas protegidas
+
+### `requiereSesion` (D-32)
+
+En cada petición calcula el SHA-256 del token, busca una sesión que no esté revocada ni caducada y después consulta el usuario, que debe existir y estar activo. Son dos consultas por petición. Por eso, desactivar una cuenta o cambiar su rol tiene efecto en la petición siguiente.
+
+Si falla cualquiera de las comprobaciones, la respuesta es la misma: `401` con `{"code":"SESION_NO_VALIDA","message":"Sesión no válida"}`.
+
+A la petición solo se le añaden `_id`, `rol` y `sesionId`.
+
+### `requiereRol`
+
+Se monta después de `requiereSesion` y compara el rol global (`admin`, `responsable`, `familia` o `socio`) con los permitidos. Si no coincide, o si la lista está vacía, responde `403` con `ROL_NO_AUTORIZADO`.
+
+No comprueba a qué sección pertenece un responsable: eso corresponde al servicio de cada recurso (D-33), y todavía no existe ninguno que lo necesite.
+
+## Reclamar una invitación: `POST /api/invitaciones/reclamar`
+
+**Entrada:**
+
+```json
+{
+  "token": "token recibido en el enlace",
+  "email": "familia@ejemplo.org",
+  "password": "de 8 a 128 caracteres",
+  "datosTutor": { "nombre": "obligatorio", "apellidos": "opcional", "telefono": "opcional" }
+}
+```
+
+Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe estar activa y tener rol `familia`. Si no la tiene, se crea con ese rol.
+
+**Éxito (`200`):** `{"usuario":{"_id":"...","email":"..."},"tutorId":"...","yaVinculado":false,"anadidoAhora":true}`. La invitación queda usada aunque el tutor ya estuviera vinculado (`yaVinculado: true`).
+
+**Errores:** ver [la tabla de códigos](modelo/README.md#4-decisiones-cerradas), con qué puede reintentar el cliente.
+
+**Protecciones:** cinco contraseñas incorrectas cancelan la invitación (D-26). Además, se admiten 20 peticiones cada 15 minutos por IP y 10 por correo (D-27), contadas en memoria y por proceso.
+
+**Limitación conocida:** **no se comprueba que `email` coincida con el correo de destino de la invitación** (`emailDestino`). Hay una prueba marcada como `todo` para cuando se implemente.
+
+## Secciones
+
+- [Contrato de `PATCH /api/secciones/:id`](modelo/README.md#contrato-patch-apiseccionesid)
+- [Contrato de `DELETE /api/secciones/:id`](modelo/README.md#contrato-delete-apiseccionesid)
+
+Ambas exigen además las respuestas de `requiereSesion` y `requiereRol` descritas arriba.

@@ -229,8 +229,10 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-28 | Con el correo nuevo en carrera, el servidor responde `CONFLICTO_RECLAMO` (409) y el cliente reintenta. No hay reintento interno. El reintento usa la **misma invitación** del cliente, que vuelve a `pendiente` al revertirse la transacción fallida. | Flujo explícito y observable; evita una segunda transacción oculta. |
 | D-29 | Sesión por cookie `httpOnly`, `Secure`, `SameSite=Strict`, 24 horas sin renovación. | El token no es accesible desde JavaScript, reduciendo el robo por XSS. |
 | D-30 | Mensaje genérico para credenciales incorrectas. Estado de la cuenta solo a quien acierta la contraseña. | No revelar existencia/estado de la cuenta a quien no la prueba. |
+| D-31 | En un login correcto se crea un documento en `sesiones`, solo tras verificar la contraseña y que la cuenta esté activa, y antes de emitir la cookie. La cookie `sid` lleva un token aleatorio de 256 bits y la base guarda solo su SHA-256. Caduca a las 24 horas sin renovación. Detalle en [la API](../api.md#sesiones-d-29-d-31). | Las sesiones se pueden revocar y una copia de la base no contiene tokens válidos. |
+| D-32 | `requiereSesion` comprueba en cada petición que la sesión esté vigente y no revocada y que el usuario siga activo; el rol se lee de la base cada vez. Todos los fallos responden el mismo `401 SESION_NO_VALIDA`. No se actualiza `ultimoUso` en el MVP. Detalle en [la API](../api.md#requieresesion-d-32). | Desactivar una cuenta tiene efecto en la petición siguiente. Dos consultas por petición son aceptables para el volumen del grupo. |
 | D-33 | El control por sección de un responsable se resuelve en el servicio que gestiona el recurso, consultando `secciones.responsableIds` para el `seccionId` de ese recurso. `requiereRol` solo comprueba el rol global. | La sección depende de lo que se pide; un middleware global no puede saberlo y autorizaría de más. |
-| D-34 | Una sección puede desactivarse (`activa: false`) conservando sus responsables, para no perder el historial. El servicio rechaza crear actividades en secciones inactivas; el modelo no lo garantiza. | La baja de una sección es administrativa: se conserva quién la gestionaba sin borrar el vínculo. |
+| D-34 | Una sección puede desactivarse (`activa: false`) conservando sus responsables, para no perder el historial. El servicio que cree actividades (todavía no existe) deberá rechazarlas en secciones inactivas; el modelo no lo garantiza. | La baja de una sección es administrativa: se conserva quién la gestionaba sin borrar el vínculo. |
 | D-35 | El campo `orden` es único en la colección `secciones`, garantizado por índice único. Reordenar requiere un procedimiento en dos pasos o una transacción. | Evita órdenes duplicados; un intercambio directo chocaría con el índice mientras la otra sección sigue existiendo. |
 | D-36 | `DELETE /api/secciones/:id` solo borra secciones sin referencias. Cuentan como referencia: cualquier asignación de sección (abierta o cerrada), cualquier evento de `auditoria_seccion` que mencione la sección, y cualquier actividad asociada en cualquier estado, incluida cancelada. La comprobación y el borrado van en una misma transacción. Las secciones con historial se desactivan (`activa: false`), no se borran. Solo admin. | Comprobar fuera de la transacción deja huérfanos si entra un alta entre check y borrado; la historia y la auditoría son inmutables. |
 | D-37 | `edadMinima` y `edadMaxima` son informativos. El servicio no restringe inscripciones por edad hasta que la junta resuelva si se puede guardar `fechaNacimiento` y con qué base legal. | Depende de `fechaNacimiento`, pendiente de la junta. |
@@ -244,6 +246,7 @@ Contrato de errores para el frontend (el código importa; el HTTP no basta):
 | Código | HTTP | ¿Reintentar? | Acción cliente |
 |---|---:|---|---|
 | `CONFLICTO_RECLAMO` | 409 | Sí, misma invitación | Reintentar: la invitación de esta petición volvió a `pendiente` al revertirse la tx. No aplica a una invitación ya consumida por otro reclamo correcto. |
+| `CORREO_DUPLICADO` | 409 | Sí, misma invitación | Reintentar: dos reclamos intentaron crear la misma cuenta a la vez y lo detectó el índice único. |
 | `INVITACION_NO_VALIDA` | 409 | No | Pedir una invitación nueva al admin. |
 | `CREDENCIALES_NO_VALIDAS` | 401 | No con la misma contraseña | Mostrar error y dejar corregir la contraseña. |
 | `CUENTA_NO_VINCULABLE` | 409 | No | La cuenta autenticada no puede usarse para esta invitación (rol/estado). |
@@ -251,6 +254,8 @@ Contrato de errores para el frontend (el código importa; el HTTP no basta):
 | `DATOS_INVALIDOS` | 400 | No | Corregir datos de entrada. |
 | `DEMASIADAS_SOLICITUDES` | 429 | Más tarde | Esperar y reintentar. |
 | `ERROR_INTERNO` | 500 | Solo si es transitorio | Error inesperado. |
+
+Un `E11000` de `usuarios.email` se traduce en `CORREO_DUPLICADO`; el de cualquier otro índice (por ejemplo `tutores.usuarioId`) devuelve `500 ERROR_INTERNO` a propósito, para no ocultar un hueco de lógica. Se distingue por `err.keyPattern`, no por el texto del mensaje.
 
 Trade-offs anotados: el límite **por correo** permite una denegación de servicio dirigida (alguien puede agotar el cupo de una familia real usando un correo ajeno); se acepta para el MVP y se mitiga al pasar a Redis. El umbral de 5 está en código, así que cambiarlo altera el comportamiento de invitaciones antiguas; se acepta para el MVP (si cambia, habría que migrar o guardar el umbral en la invitación). La respuesta a un fallo depende de que la invitación siga viva: si se canceló o caducó entre el filtro previo y el contador, se devuelve `INVITACION_NO_VALIDA`. Es aceptable porque quien tiene el enlace ya sabe que existe.
 
@@ -303,7 +308,7 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 | Concurrencia | Qué pasa si dos admins mueven al mismo socio a la vez. | Equipo técnico |
 | Reordenación de secciones | Procedimiento en dos pasos (valor temporal) o transacción para intercambiar `orden` sin chocar con `uq_seccion_orden`. Todavía no está escrito; será trabajo del servicio de secciones. | Equipo técnico |
 | Ronda | Modelo completo y relación con actividades. | Junta |
-| Invitaciones | Diseño y endpoint de reclamación cerrados; queda la prueba de concurrencia y el límite de peticiones en producción. | Equipo técnico |
+| Invitaciones | Reclamación implementada y probada con peticiones simultáneas. Faltan comprobar `emailDestino`, el alta de invitaciones (no hay endpoint) y el límite de peticiones en producción. | Equipo técnico |
 | Actividad multi-sección | Creación conjunta desde responsables. Pospuesto. | Junta |
 | Verificación de correo | Diferida. Condición para no diferir más: **no cargar datos reales de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y el admin lo ve en la ficha. Deuda técnica con esa condición escrita, no un «ya lo haremos». | Producto / Junta |
 | Recuperación de contraseña | Mientras no exista la verificación, no puede depender del correo como única prueba de identidad. No cerrado: decidir cómo se resuelve. | Equipo técnico + Producto |
@@ -312,7 +317,7 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 | Política pública vs modelo | Quitar Google como acceso, apellidos y fecha de nacimiento, y fijar el plazo de conservación. | Junta / protección de datos |
 | Coordinadores y protección de menores | Quién es el responsable de protección de menores y qué ve cada monitor. | Junta |
 | Cuenta de tutor ya vinculada | Cerrado en esta revisión: consumir la invitación y devolver `yaVinculado: true`. | Equipo técnico |
-| Dos invitaciones, mismo correo nuevo | Cerrado y probado en replica set: la transacción perdedora se revierte, su invitación vuelve a `pendiente` y responde `CONFLICTO_RECLAMO` (mismo código para el choque detectado en la tx y para el duplicado `E11000`); el cliente debe reintentar y el reintento toma la rama de cuenta existente y termina OK. Decisión MVP: **reintenta el cliente**, no el servidor, para mantener la lógica explícita. | Equipo técnico |
+| Dos invitaciones, mismo correo nuevo | Cerrado y probado en replica set: la transacción perdedora se revierte, su invitación vuelve a `pendiente` y responde 409: `CONFLICTO_RECLAMO` si el choque se detecta dentro de la transacción o `CORREO_DUPLICADO` si lo detecta el índice único (`E11000`); el cliente debe reintentar y el reintento toma la rama de cuenta existente y termina OK. Decisión MVP: **reintenta el cliente**, no el servidor, para mantener la lógica explícita. | Equipo técnico |
 | Límite de peticiones en producción | Sustituir el contador en memoria por Redis y configurar `trust proxy` si hay reverse proxy. Tener presente el riesgo de denegación de servicio dirigida por correo. | Equipo técnico (despliegue) |
 | Borrado de sección con actividad (D-36) | El rechazo está probado con actividades en los cuatro estados. Falta probar el borrado a la vez que un alta de actividad, que aún no existe y deberá ser transaccional. | Equipo técnico |
 | Falsabilidad de pruebas de borrado (D-36) | Caso 1: falsable, verificado quitando la guarda (`200 !== 409`). Caso 3 (actividad): falsable, falla al dejar de contar las canceladas (`200 !== 409`). Caso 2 (sin asignaciones, subcasos `seccionDestinoId` y `seccionOrigenId`): falsable, verificado quitando `auditoria_seccion`, `seccionDestinoId` (`2a` falla `200 !== 409`) y `seccionOrigenId` (`2b` falla `200 !== 409`). Caso 7 (punto de sincronización): falsable, pasa con transacción + write-lock en `secciones` durante el alta (`findOneAndUpdate`) y falla sin transacción. | Equipo técnico |
@@ -324,7 +329,7 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 
 ## 6. Riesgos y notas
 
-- **Transacciones:** los cambios de sección necesitan un replica set. El `docker-compose.yml` actual levanta un nodo standalone. Hay que cambiarlo antes de implementar los movimientos.
+- **Transacciones:** reclamar una invitación, borrar una sección y los futuros movimientos necesitan un replica set. `docker-compose.yml` levanta uno de un solo nodo para desarrollo y otro para pruebas.
 - **Índices parciales:** el de `asignaciones_seccion` está verificado en MongoDB 9.0.2 (`unique: true` y `partialFilterExpression: { fechaFin: null }`). El de `inscripciones` sigue **a comprobar** con el mismo criterio.
 - **Privacidad:** la política pública del grupo contradice parte del modelo (Google como acceso, apellidos, fecha de nacimiento y plazo de conservación). Hay que alinear una de las dos cosas antes de poner la plataforma en uso.
 - **Datos de menores:** cualquier campo libre es una puerta para datos de salud. Por eso no hay campos de texto libre en el MVP salvo los que se validan.

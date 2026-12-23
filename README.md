@@ -7,7 +7,7 @@ Foundation for a management platform for associations, inspired by a local scout
 ## What is implemented
 
 - npm workspaces monorepo: `apps/web` (Angular 22) and `apps/api` (Express 5 + TypeScript).
-- Zod-validated environment configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`).
+- Zod-validated environment configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`, `PUBLIC_URL`). `NODE_ENV` is required and the database name must match it, or the API does not start (see [ADR 0002](docs/adr/0002-entornos-y-portabilidad.md)).
 - MongoDB connection through Mongoose with retry on startup.
 - `GET /health` endpoint.
 - Docker Compose definition for MongoDB 9.0.2: a development server and a separate test server, each a single-node replica set.
@@ -42,7 +42,7 @@ npm start --workspace apps/web
 
 The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. MongoDB runs in Docker (`docker compose up -d --wait`): the development database listens on port `27018` as replica set `rs0`, as set in `.env.example`. A standalone MongoDB is not enough, because claiming invitations and deleting sections use transactions.
 
-The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at the test server (`mongo-pruebas`, port `27019`, data kept in memory) with `$env:MONGODB_URI = "mongodb://127.0.0.1:27019/asociaciones_pruebas?replicaSet=rs-pruebas"`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
+The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at the test server (`mongo-pruebas`, port `27019`, data kept in memory) with `$env:NODE_ENV = "test"; $env:MONGODB_URI = "mongodb://127.0.0.1:27019/asociaciones_pruebas?replicaSet=rs-pruebas"`. These variables stay set in that terminal and take precedence over `.env`, so use another terminal for the API. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
 
 The Angular workspace is in `apps/web`: run Angular CLI commands from that folder (for example `npx ng serve`), or use the npm scripts with `--workspace apps/web`.
 

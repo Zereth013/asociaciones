@@ -44,7 +44,7 @@ if (!opcionValida) {
   try {
     await mongoose.connect(env.MONGODB_URI, { ...OPCIONES_CONEXION, serverSelectionTimeoutMS: 5_000 });
     if (opcion === "--crear") await prepararIndices(MODELOS, "crear");
-    if (opcion === "--borrar") await borrar(objetivo!);
+    if (opcion === "--borrar") await borrar(objetivo);
     await mostrar();
   } catch (err) {
     // Solo el mensaje: un error de MongoDB completo puede incluir datos.

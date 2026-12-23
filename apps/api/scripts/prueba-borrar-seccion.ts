@@ -334,7 +334,7 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     desbloquearBorrado = resolve;
   });
 
-  let hookDisparado = false;
+  let hookDisparado: boolean;
   // Punto de sincronización: pausar DELETE justo después de tieneReferencias y antes de deleteOne.
   establecerHookAntesDeBorrar(async () => {
     hookDisparado = true;

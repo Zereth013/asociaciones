@@ -1,0 +1,5 @@
+# Además de lo que ya ignora .gitignore.
+*.md
+package-lock.json
+.vscode/
+.github/modernize/

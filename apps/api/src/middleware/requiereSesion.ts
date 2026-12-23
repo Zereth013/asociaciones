@@ -18,7 +18,7 @@ export async function requiereSesion(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const token = req.cookies?.[SESION_COOKIE];
+  const token = (req.cookies as Record<string, unknown> | undefined)?.[SESION_COOKIE];
   if (typeof token !== "string" || token.length === 0) {
     responderSesionNoValida(res);
     return;

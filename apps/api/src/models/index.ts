@@ -1,7 +1,6 @@
 // Registro explícito de modelos: importarlos aquí los da de alta en Mongoose.
 // Un modelo que no esté en MODELOS no tendrá sus índices.
-import type { Model } from "mongoose";
-import { prepararIndices, type ModoIndices } from "../indices.js";
+import { prepararIndices, type ModeloConIndices, type ModoIndices } from "../indices.js";
 import { Actividad } from "./actividad.js";
 import { AsignacionSeccion } from "./asignacionSeccion.js";
 import { Invitacion } from "./invitacion.js";
@@ -11,7 +10,7 @@ import { Socio } from "./socio.js";
 import { Tutor } from "./tutor.js";
 import { Usuario } from "./usuario.js";
 
-export const MODELOS: Model<any>[] = [
+export const MODELOS: ModeloConIndices[] = [
   Actividad,
   AsignacionSeccion,
   Invitacion,

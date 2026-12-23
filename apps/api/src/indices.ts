@@ -1,5 +1,5 @@
 // Política de índices: se crean los que faltan y NUNCA se borra ninguno automáticamente.
-import type { Model } from "mongoose";
+import type { Model, mongo } from "mongoose";
 
 /** Desactiva la creación automática de Mongoose: los índices solo se gestionan aquí. */
 export const OPCIONES_CONEXION = { autoIndex: false, autoCreate: false } as const;
@@ -18,11 +18,14 @@ export interface IndiceSobrante {
   nombre: string;
 }
 
+// Solo lo que se usa aquí: así valen modelos de cualquier tipo de documento.
+export type ModeloConIndices = Pick<Model<unknown>, "collection" | "diffIndexes">;
+
 export class ErrorIndices extends Error {
   override name = "ErrorIndices";
 }
 
-export async function compararIndices(modelos: Model<any>[]) {
+export async function compararIndices(modelos: ModeloConIndices[]) {
   const faltan: IndiceFaltante[] = [];
   const sobran: IndiceSobrante[] = [];
 
@@ -31,7 +34,7 @@ export async function compararIndices(modelos: Model<any>[]) {
     // Mongoose compara por definición (campos y condiciones), no por nombre: un
     // índice equivalente con otro nombre no cuenta como faltante.
     const { toCreate, toDrop } = await modelo.diffIndexes({ indexOptionsToCreate: true });
-    for (const [claves, opciones] of toCreate) {
+    for (const [claves, opciones] of toCreate as [mongo.IndexSpecification, mongo.CreateIndexesOptions?][]) {
       faltan.push({
         coleccion,
         nombre: String(opciones?.name ?? JSON.stringify(claves)),
@@ -54,7 +57,7 @@ function explicarFallo(err: unknown): string {
   return codigo;
 }
 
-export async function prepararIndices(modelos: Model<any>[], modo: ModoIndices): Promise<void> {
+export async function prepararIndices(modelos: ModeloConIndices[], modo: ModoIndices): Promise<void> {
   const { faltan, sobran } = await compararIndices(modelos);
 
   for (const { coleccion, nombre } of sobran) {

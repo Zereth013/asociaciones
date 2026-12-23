@@ -23,7 +23,8 @@ export function clasificarErrorDuplicadoReclamo(err: mongoose.mongo.MongoServerE
   // Duplicado por carrera. La transacción se revierte: si la invitación era
   // la de esta tentativa, vuelve a pendiente. Distinguimos por índice para no
   // ocultar bugs: solo mapeamos conflictos conocidos y reintentables.
-  const keys = err.keyPattern && typeof err.keyPattern === "object" ? err.keyPattern : {};
+  const patron: unknown = err.keyPattern;
+  const keys = patron && typeof patron === "object" ? patron : {};
   if (Object.prototype.hasOwnProperty.call(keys, "email")) {
     // Dos transacciones intentaron crear la misma cuenta (usuarios.email).
     // Mismo tratamiento para el cliente (reintentar), código distinto para logs/tests.

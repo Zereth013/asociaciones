@@ -64,6 +64,16 @@ npm run typecheck --workspace apps/api
 
 To run a single API test, from `apps/api`: `node --env-file=.env.pruebas --import tsx scripts/prueba-logout.ts`.
 
+## Code style
+
+```bash
+npm run lint          # ESLint, for the whole repository
+npm run format        # rewrite files with Prettier
+npm run format:check  # check the format without writing
+```
+
+The shared settings are in `eslint.config.mjs`, `.prettierrc.json` and `.editorconfig`. `.gitattributes` keeps LF line endings on every system, including Windows.
+
 ## Decisions and next steps
 
 - Decision: modular monolith with clear module boundaries. Microservices were considered and deferred; see the ADR.

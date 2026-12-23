@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import mongoose from "mongoose";
 import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { Invitacion } from "../src/models/invitacion.js";
 import { Socio } from "../src/models/socio.js";
 import { Usuario } from "../src/models/usuario.js";
 import { AppError, reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
 
-const { db } = await conectarBdPruebas();
+await conectarBdPruebas();
 await reiniciarBdPruebas();
 
 const password = randomBytes(24).toString("base64url");

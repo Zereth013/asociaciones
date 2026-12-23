@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 import type { Types } from "mongoose";
-import { app } from "../src/app.js";
 import { SESION_COOKIE } from "../src/config/cookies.js";
 import { requiereSesion } from "../src/middleware/requiereSesion.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario, type Rol } from "../src/models/usuario.js";
 import { esRequestAutenticado } from "../src/types/autenticacion.js";
+import { crearAppPruebas } from "./_app-pruebas.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
 const COOKIE = SESION_COOKIE;
@@ -21,13 +21,15 @@ const { dbName } = await conectarBdPruebas();
 let server: Server | undefined;
 let baseUrl = "";
 
-// Ruta protegida usada para comprobar que la cookie revocada ya no sirve.
-app.get("/api/prueba-logout-protegida", requiereSesion, (req, res) => {
-  if (!esRequestAutenticado(req)) {
-    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
-    return;
-  }
-  res.json({ ok: true });
+const app = crearAppPruebas((pruebas) => {
+  // Ruta protegida usada para comprobar que la cookie revocada ya no sirve.
+  pruebas.get("/api/prueba-logout-protegida", requiereSesion, (req, res) => {
+    if (!esRequestAutenticado(req)) {
+      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+      return;
+    }
+    res.json({ ok: true });
+  });
 });
 
 async function arrancarApp(): Promise<void> {

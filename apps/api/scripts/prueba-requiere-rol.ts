@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 import type { Types } from "mongoose";
-import { app } from "../src/app.js";
 import { SESION_COOKIE } from "../src/config/cookies.js";
 import { requiereRol } from "../src/middleware/requiereRol.js";
 import { requiereSesion } from "../src/middleware/requiereSesion.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario, type Rol } from "../src/models/usuario.js";
+import { crearAppPruebas } from "./_app-pruebas.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
 const { dbName } = await conectarBdPruebas();
@@ -23,18 +23,20 @@ const RESPUESTA_SIN_PERMISO = {
 let server: Server | undefined;
 let baseUrl = "";
 
-app.get("/api/prueba-rol-admin", requiereSesion, requiereRol("admin"), (_req, res) => {
-  res.json({ ok: true });
-});
-app.get("/api/prueba-rol-gestion", requiereSesion, requiereRol("admin", "responsable"), (_req, res) => {
-  res.json({ ok: true });
-});
-app.get("/api/prueba-rol-vacio", requiereSesion, requiereRol(), (_req, res) => {
-  res.json({ ok: true });
-});
-// Uso indebido del middleware sin sesión previa: debe fallar cerrado.
-app.get("/api/prueba-rol-sin-sesion", requiereRol("admin"), (_req, res) => {
-  res.json({ ok: true });
+const app = crearAppPruebas((pruebas) => {
+  pruebas.get("/api/prueba-rol-admin", requiereSesion, requiereRol("admin"), (_req, res) => {
+    res.json({ ok: true });
+  });
+  pruebas.get("/api/prueba-rol-gestion", requiereSesion, requiereRol("admin", "responsable"), (_req, res) => {
+    res.json({ ok: true });
+  });
+  pruebas.get("/api/prueba-rol-vacio", requiereSesion, requiereRol(), (_req, res) => {
+    res.json({ ok: true });
+  });
+  // Uso indebido del middleware sin sesión previa: debe fallar cerrado.
+  pruebas.get("/api/prueba-rol-sin-sesion", requiereRol("admin"), (_req, res) => {
+    res.json({ ok: true });
+  });
 });
 
 async function arrancarApp(): Promise<void> {

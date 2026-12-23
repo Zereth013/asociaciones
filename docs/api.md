@@ -17,9 +17,16 @@ No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni ac
 
 ## Generalidades
 
-- Los cuerpos se envían y se devuelven en JSON. Los errores de las rutas tienen la forma `{"code":"...","message":"..."}`. El cliente debe decidir por `code`, no por el texto ni solo por el estado HTTP.
+- Los cuerpos se envían y se devuelven en JSON. Todos los errores tienen la forma `{"code":"...","message":"..."}`. El cliente debe decidir por `code`, no por el texto ni solo por el estado HTTP.
 - Mientras la API comprueba los índices de la base al arrancar, todo `/api` responde `503` con `SERVICIO_NO_DISPONIBLE`. `/health` responde desde el principio. Ver [la guía de MongoDB](operacion/mongodb.md#índices).
-- No hay aún un manejador de errores común: un JSON mal formado o una ruta inexistente devuelven la página HTML por defecto de Express.
+- Errores comunes a cualquier ruta. Ninguno incluye trazas ni detalles internos:
+
+| Situación                                               | Código                |        HTTP | Mensaje                     |
+| ------------------------------------------------------- | --------------------- | ----------: | --------------------------- |
+| La ruta no existe, o no admite ese método               | `RUTA_NO_ENCONTRADA`  |         404 | La ruta no existe           |
+| Cuerpo o URL que no se puede leer (p. ej. JSON erróneo) | `DATOS_INVALIDOS`     |         400 | Datos de entrada no válidos |
+| Cuerpo de más de 100 kB                                 | `DATOS_INVALIDOS`     |         413 | Datos de entrada no válidos |
+| Fallo inesperado                                        | `ERROR_INTERNO`       |         500 | Error interno               |
 
 ## Iniciar sesión: `POST /api/auth/login`
 

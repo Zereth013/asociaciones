@@ -11,6 +11,7 @@ import { borrarSeccion } from "./servicios/borrarSeccion.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
 import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 import { AppError } from "./compartido/errores/index.js";
+import { manejadorErrores, rutaNoEncontrada } from "./compartido/http/index.js";
 
 export const app = express();
 
@@ -160,3 +161,7 @@ app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req
     res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
   }
 });
+
+// Siempre al final: Express recorre las rutas en el orden en que se registran.
+app.use(rutaNoEncontrada);
+app.use(manejadorErrores);

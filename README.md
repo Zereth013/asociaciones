@@ -10,7 +10,7 @@ Foundation for a management platform for associations, inspired by a local scout
 - Zod-validated environment configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`).
 - MongoDB connection through Mongoose with retry on startup.
 - `GET /health` endpoint.
-- Docker Compose definition for MongoDB 8.
+- Docker Compose definition for MongoDB 9.0.2: a development server and a separate test server, each a single-node replica set.
 - Architectural decision record: [modular monolith over microservices](docs/adr/0001-monolito-modular.md).
 
 ## Stack
@@ -30,19 +30,19 @@ TypeScript · Angular · Node.js · Express · MongoDB · Mongoose · Zod · Doc
 
 ## Run locally
 
-Requirements: Node.js, npm, and either Docker or a local MongoDB instance.
+Requirements: Node.js 24 (24.15 or later), npm 11, and Docker with Docker Compose.
 
 ```bash
 cp apps/api/.env.example apps/api/.env
-docker compose up -d
+docker compose up -d --wait
 npm install
 npm run dev --workspace apps/api
 npm start --workspace apps/web
 ```
 
-The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. If MongoDB runs locally instead of Docker, keep `MONGODB_URI=mongodb://127.0.0.1:27017/asociaciones`; with Docker Compose use port `27018`, as noted in `.env.example`.
+The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. MongoDB runs in Docker (`docker compose up -d --wait`): the development database listens on port `27018` as replica set `rs0`, as set in `.env.example`. A standalone MongoDB is not enough, because claiming invitations and deleting sections use transactions.
 
-The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at a test database with `$env:MONGODB_URI = "mongodb://127.0.0.1:27017/asociaciones_pruebas"`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
+The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at the test server (`mongo-pruebas`, port `27019`, data kept in memory) with `$env:MONGODB_URI = "mongodb://127.0.0.1:27019/asociaciones_pruebas?replicaSet=rs-pruebas"`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
 
 The Angular workspace is in `apps/web`: run Angular CLI commands from that folder (for example `npx ng serve`), or use the npm scripts with `--workspace apps/web`.
 

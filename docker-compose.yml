@@ -1,10 +1,92 @@
+# MongoDB para desarrollo y pruebas en local. NO sirve para producción: no hay
+# usuarios ni contraseñas, por eso los puertos solo se abren en 127.0.0.1.
+
+# Nombre fijo: así los volúmenes no dependen de cómo se llame la carpeta.
+name: asociaciones
+
 services:
+  # Desarrollo: los datos se conservan en un volumen.
   mongo:
-    image: mongo:8
+    image: mongo:9.0.2
+    # El puerto es el mismo dentro y fuera del contenedor. Si se cambia, hay que
+    # cambiarlo en command, ports y healthcheck.
+    command: ["--replSet", "rs0", "--port", "27018", "--bind_ip_all"]
     ports:
-      - "27018:27017"
+      - "127.0.0.1:27018:27018"
     volumes:
-      - mongo-data:/data/db
+      - mongo-desarrollo:/data/db
+    # La imagen declara también este directorio, que aquí no se usa. En memoria
+    # no deja un volumen huérfano en cada `down`.
+    tmpfs:
+      - /data/configdb
+    healthcheck:
+      # Crea el replica set la primera vez. Da el visto bueno solo si es el
+      # esperado, con la dirección que usará la API, y ya admite escrituras.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --port
+        - "27018"
+        - --eval
+        - |
+          try {
+            rs.status();
+          } catch (e) {
+            // Solo se inicia si aún no existe; cualquier otro error se muestra.
+            if (e.codeName !== "NotYetInitialized") throw e;
+            rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27018" }] });
+          }
+          const estado = db.hello();
+          if (estado.setName !== "rs0" || estado.me !== "127.0.0.1:27018") {
+            print("Replica set inesperado: " + estado.setName + " en " + estado.me);
+            quit(1);
+          }
+          if (!estado.isWritablePrimary) quit(1);
+      interval: 3s
+      timeout: 10s
+      retries: 20
+      # Margen para el primer arranque: los fallos en este periodo no cuentan.
+      start_period: 30s
+
+  # Pruebas: servidor aparte, con los datos en memoria (se pierden al parar).
+  mongo-pruebas:
+    image: mongo:9.0.2
+    # enableTestCommands permite simular fallos. Afecta a todo el servidor: no
+    # debe activarse en el de desarrollo.
+    command: ["--replSet", "rs-pruebas", "--port", "27019", "--bind_ip_all", "--setParameter", "enableTestCommands=1"]
+    ports:
+      - "127.0.0.1:27019:27019"
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --port
+        - "27019"
+        - --eval
+        - |
+          try {
+            rs.status();
+          } catch (e) {
+            // Solo se inicia si aún no existe; cualquier otro error se muestra.
+            if (e.codeName !== "NotYetInitialized") throw e;
+            rs.initiate({ _id: "rs-pruebas", members: [{ _id: 0, host: "127.0.0.1:27019" }] });
+          }
+          const estado = db.hello();
+          if (estado.setName !== "rs-pruebas" || estado.me !== "127.0.0.1:27019") {
+            print("Replica set inesperado: " + estado.setName + " en " + estado.me);
+            quit(1);
+          }
+          if (!estado.isWritablePrimary) quit(1);
+      interval: 3s
+      timeout: 10s
+      retries: 20
+      # Margen para el primer arranque: los fallos en este periodo no cuentan.
+      start_period: 30s
 
 volumes:
-  mongo-data:
+  mongo-desarrollo:

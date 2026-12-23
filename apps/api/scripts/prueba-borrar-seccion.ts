@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import mongoose, { type Types } from "mongoose";
 import { app } from "../src/app.js";
 import { SESION_COOKIE } from "../src/config/cookies.js";
+import { Actividad } from "../src/models/actividad.js";
 import { AsignacionSeccion } from "../src/models/asignacionSeccion.js";
 import { Seccion } from "../src/models/seccion.js";
 import { Sesion } from "../src/models/sesiones.js";
@@ -40,6 +41,7 @@ async function limpiarEstado(): Promise<void> {
     "secciones",
     "asignaciones_seccion",
     "auditoria_seccion",
+    "actividades",
   );
   ordenSiguiente = 1;
 }
@@ -82,12 +84,7 @@ function pedirDelete(id: string, token?: string): Promise<Response> {
   return fetch(`${baseUrl}/api/secciones/${id}`, { method: "DELETE", headers });
 }
 
-async function assertErrorJson(
-  respuesta: Response,
-  status: number,
-  code: string,
-  caso: string,
-): Promise<void> {
+async function assertErrorJson(respuesta: Response, status: number, code: string, caso: string): Promise<void> {
   assert.equal(respuesta.status, status, `${caso}: HTTP ${status} (recibido ${respuesta.status})`);
   const texto = await respuesta.text();
   let cuerpo: Record<string, unknown>;
@@ -181,9 +178,30 @@ async function probarSeccionConAuditoriaSinAsignaciones(): Promise<void> {
   console.log("OK 2 - auditoría sin asignaciones (destino y origen) -> 409 SECCION_CON_HISTORIAL");
 }
 
-// 3) Sección con actividad -> PENDIENTE del modelo de actividades.
+// 3) Sección con actividad, en cualquier estado (D-36) -> 409, y la sección sigue.
 async function probarSeccionConActividad(): Promise<void> {
-  console.log("PENDIENTE 3 - sección con actividad: pendiente del modelo de actividades");
+  for (const estado of ["borrador", "publicada", "cerrada", "cancelada"] as const) {
+    await limpiarEstado();
+    const admin = await crearIdentidad("admin");
+    const seccionId = await crearSeccion();
+    await Actividad.create({
+      titulo: `Actividad ${estado}`,
+      secciones: [seccionId],
+      creadoPor: admin.usuarioId,
+      estado,
+      fechaInicio: new Date(),
+      fechaFin: new Date(Date.now() + 60_000),
+    });
+
+    await assertErrorJson(
+      await pedirDelete(seccionId.toString(), admin.token),
+      409,
+      "SECCION_CON_HISTORIAL",
+      `3) actividad en ${estado}`,
+    );
+    assert.ok(await Seccion.findById(seccionId).lean(), `3) actividad en ${estado}: la sección sigue existiendo`);
+  }
+  console.log("OK 3 - sección con actividad (cuatro estados) -> 409 SECCION_CON_HISTORIAL");
 }
 
 // 4) Sección vacía -> 200, y Sesion, Asignacion y Seccion no tienen rastro de ella.
@@ -222,12 +240,7 @@ async function probarInexistenteEIdInvalido(): Promise<void> {
     "SECCION_NO_ENCONTRADA",
     "5a) sección inexistente",
   );
-  await assertErrorJson(
-    await pedirDelete("abc", admin.token),
-    404,
-    "SECCION_NO_ENCONTRADA",
-    "5b) id inválido (abc)",
-  );
+  await assertErrorJson(await pedirDelete("abc", admin.token), 404, "SECCION_NO_ENCONTRADA", "5b) id inválido (abc)");
   console.log("OK 5 - sección inexistente e id inválido -> 404 SECCION_NO_ENCONTRADA");
 }
 
@@ -286,10 +299,9 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
           { session: tx },
         ).lean();
         if (!seccion) throw new Error("SECCION_NO_ENCONTRADA");
-        await AsignacionSeccion.create(
-          [{ socioId, seccionId, fechaInicio: new Date(), fechaFin: null }],
-          { session: tx },
-        );
+        await AsignacionSeccion.create([{ socioId, seccionId, fechaInicio: new Date(), fechaFin: null }], {
+          session: tx,
+        });
       });
       return "ok";
     } catch {
@@ -308,7 +320,7 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     desbloquearBorrado = resolve;
   });
 
-  let hookDisparado = false;
+  let hookDisparado: boolean;
   // Punto de sincronización: pausar DELETE justo después de tieneReferencias y antes de deleteOne.
   establecerHookAntesDeBorrar(async () => {
     hookDisparado = true;
@@ -340,14 +352,8 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
 
   const borro = resDelete.status === 200;
   const rechazoBorrado = resDelete.status === 409;
-  assert.ok(
-    borro || rechazoBorrado,
-    `7) DELETE debe responder 200 o 409 (recibido ${resDelete.status})`,
-  );
-  assert.ok(
-    !(borro && resAlta === "ok"),
-    "7) nunca pueden triunfar a la vez DELETE 200 y alta de asignación",
-  );
+  assert.ok(borro || rechazoBorrado, `7) DELETE debe responder 200 o 409 (recibido ${resDelete.status})`);
+  assert.ok(!(borro && resAlta === "ok"), "7) nunca pueden triunfar a la vez DELETE 200 y alta de asignación");
   assert.equal(
     borro,
     seccionDespues === null,
@@ -355,11 +361,7 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
   );
 
   if (seccionDespues !== null) {
-    assert.equal(
-      asignacionesDespues,
-      1,
-      "7) si la sección existe después, debe tener su asignación",
-    );
+    assert.equal(asignacionesDespues, 1, "7) si la sección existe después, debe tener su asignación");
   } else {
     assert.equal(
       asignacionesDespues,
@@ -368,16 +370,7 @@ async function probarConcurrenciaDeleteYAltaAsignacion(): Promise<void> {
     );
   }
 
-  console.log(
-    `OK 7 - concurrencia DELETE (${resDelete.status}) vs alta (${resAlta}): estado consistente`,
-  );
-}
-
-// 8) Concurrencia DELETE vs PATCH /api/secciones/:id -> PENDIENTE hasta implementar PATCH.
-async function probarConcurrenciaDeleteYPatch(): Promise<void> {
-  console.log(
-    "PENDIENTE 8 - concurrencia DELETE vs PATCH /api/secciones/:id: pendiente de implementar PATCH",
-  );
+  console.log(`OK 7 - concurrencia DELETE (${resDelete.status}) vs alta (${resAlta}): estado consistente`);
 }
 
 try {
@@ -395,7 +388,6 @@ try {
   await probarInexistenteEIdInvalido();
   await probarRolesSinPermiso();
   await probarConcurrenciaDeleteYAltaAsignacion();
-  await probarConcurrenciaDeleteYPatch();
 } catch (err) {
   const mensaje = err instanceof Error ? (err.stack ?? err.message) : String(err);
   console.error(`FALLO - prueba-borrar-seccion\n${mensaje}`);

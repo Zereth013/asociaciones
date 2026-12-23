@@ -1,8 +1,17 @@
 node_modules
 dist
+# Solo se versionan el ejemplo y las variables de pruebas, que no llevan secretos.
 .env
+.env.*
+!.env.example
+!.env.pruebas
 .angular
 *.log
+
+# Copias de la base de datos: contienen datos personales y hashes de contraseña.
+*.archive
+*.archive.gz
+copias-asociaciones/
 
 # Exploraciones one-off: URI fija o volcados con datos/hashes. No versionar.
 apps/api/scripts/probar-email-usuario.mjs

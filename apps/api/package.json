@@ -4,10 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --env-file=.env.pruebas --import tsx --test --test-concurrency=1 \"scripts/prueba-*.ts\"",
+    "typecheck": "tsc --noEmit && tsc -p scripts/tsconfig.json",
     "dev": "tsx watch --env-file=.env src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "db:indices": "tsx --env-file=.env src/herramientas/indices.ts"
   },
   "keywords": [],
   "author": "",
@@ -22,9 +24,7 @@
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
-    "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "tsx": "^4.23.15"
   },
   "type": "module"
 }

@@ -1,0 +1,50 @@
+# Integración continua: las mismas comprobaciones que en local, en una máquina limpia.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Solo lectura: este flujo no escribe en el repositorio ni usa secretos.
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Las acciones son código de terceros: se fijan por commit, porque una etiqueta puede moverse.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Formato
+        run: npm run format:check
+
+      - name: Linter
+        run: npm run lint
+
+      - name: Tipos de la API
+        run: npm run typecheck --workspace apps/api
+
+      - name: Compilar
+        run: npm run build --workspaces
+
+      - name: Arrancar MongoDB de pruebas
+        run: docker compose up -d --wait mongo-pruebas
+
+      - name: Pruebas
+        run: npm test
+
+      - name: Registro de MongoDB si algo falla
+        if: failure()
+        run: docker compose logs --tail 100 mongo-pruebas

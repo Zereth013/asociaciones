@@ -22,6 +22,4 @@ const tutorSchema = new mongoose.Schema<Tutor>(
 // Un adulto = un perfil, aunque tenga varios hijos.
 tutorSchema.index({ usuarioId: 1 }, { unique: true, name: "uq_tutor_usuario" });
 
-export const Tutor =
-  (mongoose.models.Tutor as Model<Tutor>) ??
-  mongoose.model<Tutor>("Tutor", tutorSchema);
+export const Tutor = (mongoose.models.Tutor as Model<Tutor>) ?? mongoose.model<Tutor>("Tutor", tutorSchema);

@@ -1,5 +1,7 @@
 // Registro explícito de modelos: importarlos aquí los da de alta en Mongoose.
-// `init()` crea y espera los índices declarados en cada esquema.
+// Un modelo que no esté en MODELOS no tendrá sus índices.
+import { prepararIndices, type ModeloConIndices, type ModoIndices } from "../indices.js";
+import { Actividad } from "./actividad.js";
 import { AsignacionSeccion } from "./asignacionSeccion.js";
 import { Invitacion } from "./invitacion.js";
 import { Seccion } from "./seccion.js";
@@ -8,14 +10,17 @@ import { Socio } from "./socio.js";
 import { Tutor } from "./tutor.js";
 import { Usuario } from "./usuario.js";
 
-export async function inicializarModelos(): Promise<void> {
-  await Promise.all([
-    AsignacionSeccion.init(),
-    Invitacion.init(),
-    Seccion.init(),
-    Sesion.init(),
-    Socio.init(),
-    Tutor.init(),
-    Usuario.init(),
-  ]);
+export const MODELOS: ModeloConIndices[] = [
+  Actividad,
+  AsignacionSeccion,
+  Invitacion,
+  Seccion,
+  Sesion,
+  Socio,
+  Tutor,
+  Usuario,
+];
+
+export async function inicializarModelos(modo: ModoIndices = "crear"): Promise<void> {
+  await prepararIndices(MODELOS, modo);
 }

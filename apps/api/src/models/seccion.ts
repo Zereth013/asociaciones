@@ -31,6 +31,4 @@ seccionSchema.index({ responsableIds: 1 }, { name: "idx_seccion_responsables" })
 // Único: reordenar exige dos pasos con valor temporal o transacción (D-35 y pendientes).
 seccionSchema.index({ orden: 1 }, { name: "uq_seccion_orden", unique: true });
 
-export const Seccion =
-  (mongoose.models.Seccion as Model<Seccion>) ??
-  mongoose.model<Seccion>("Seccion", seccionSchema);
+export const Seccion = (mongoose.models.Seccion as Model<Seccion>) ?? mongoose.model<Seccion>("Seccion", seccionSchema);

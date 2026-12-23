@@ -36,6 +36,4 @@ const usuarioSchema = new mongoose.Schema<Usuario>(
 
 usuarioSchema.index({ email: 1 }, { unique: true, name: "uq_usuario_email" });
 
-export const Usuario =
-  (mongoose.models.Usuario as Model<Usuario>) ??
-  mongoose.model<Usuario>("Usuario", usuarioSchema);
+export const Usuario = (mongoose.models.Usuario as Model<Usuario>) ?? mongoose.model<Usuario>("Usuario", usuarioSchema);

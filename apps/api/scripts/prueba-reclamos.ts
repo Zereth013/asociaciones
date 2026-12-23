@@ -1,13 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
-import mongoose from "mongoose";
 import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { Invitacion } from "../src/models/invitacion.js";
 import { Socio } from "../src/models/socio.js";
 import { Usuario } from "../src/models/usuario.js";
 import { AppError, reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
 
-const { db } = await conectarBdPruebas();
+await conectarBdPruebas();
 await reiniciarBdPruebas();
 
 const password = randomBytes(24).toString("base64url");
@@ -119,13 +118,6 @@ assert(
 assert(docPar?.intentosFallidos === 5, "el contador concurrente debe quedar exactamente en 5");
 assert(docPar?.estado === "cancelada", "tras 5 fallos concurrentes la invitación debe quedar cancelada");
 
-if (process.env.SOLO_CONTADOR === "1") {
-  console.log("Omitiendo pruebas con transacciones (1c y 2): MongoDB standalone no admite transacciones");
-  console.log("OK: aserciones de contador (1 y 1b) pasaron");
-  await desconectarBd();
-  process.exit(0);
-}
-
 console.log("=== 1c) Un acierto concurrente con cuatro fallos ===");
 await reiniciarBdPruebas();
 const tutorMixEmail = `tutor-mix-${Date.now()}@ejemplo.com`;
@@ -140,10 +132,30 @@ const invitacionMix = await Invitacion.findOne({ tokenHash: tokenHash(tokenMix) 
 
 const respuestasMix = await Promise.allSettled([
   reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
-  reclamarInvitacion({ token: tokenMix, email: tutorMixEmail, password: passwordIncorrecta, datosTutor: { nombre: "Tutor" } }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
+  reclamarInvitacion({
+    token: tokenMix,
+    email: tutorMixEmail,
+    password: passwordIncorrecta,
+    datosTutor: { nombre: "Tutor" },
+  }),
 ]);
 const codigosMix = respuestasMix.map((r) => (r.status === "fulfilled" ? "OK" : codigo(r.reason)));
 codigosMix.forEach((c, i) => console.log(`  intento ${i + 1}: ${c}`));
@@ -153,10 +165,7 @@ console.log(`  estado=${docMix?.estado} intentosFallidos=${docMix?.intentosFalli
 // Ambos resultados son válidos según quién gane la carrera:
 // - la correcta gana antes del 5.º fallo => usada
 // - el 5.º fallo gana antes => cancelada
-assert(
-  docMix?.estado === "usada" || docMix?.estado === "cancelada",
-  "el estado final debe ser usada o cancelada",
-);
+assert(docMix?.estado === "usada" || docMix?.estado === "cancelada", "el estado final debe ser usada o cancelada");
 assert(
   !((docMix?.intentosFallidos ?? 0) >= 5 && docMix?.estado === "pendiente"),
   "nunca debe quedar pendiente con 5 o más fallos",
@@ -167,8 +176,6 @@ const inval = codigosMix.filter((c) => c === "INVITACION_NO_VALIDA").length;
 console.log(`  resumen: OK=${oks} CREDENCIALES_NO_VALIDAS=${cred} INVITACION_NO_VALIDA=${inval}`);
 assert(oks <= 1, "como mucho un reclamo correcto puede tener éxito");
 assert(cred + inval + oks === 5, "todas las respuestas deben estar clasificadas");
-
-// (el gate SOLO_CONTADOR está antes de 1c)
 
 console.log("=== 2) Dos invitaciones, mismo correo nuevo, en paralelo ===");
 await reiniciarBdPruebas();
@@ -187,7 +194,9 @@ codigos.forEach((c, i) => console.log(`invitación ${i === 0 ? "A" : "B"}: ${c}`
 
 for (const [i, token] of tokens.entries()) {
   const doc = await Invitacion.findOne({ tokenHash: tokenHash(token) }).lean();
-  console.log(`  invitación ${i === 0 ? "A" : "B"} después: estado=${doc?.estado} vinculada=${Boolean(doc?.usuarioVinculadoId)}`);
+  console.log(
+    `  invitación ${i === 0 ? "A" : "B"} después: estado=${doc?.estado} vinculada=${Boolean(doc?.usuarioVinculadoId)}`,
+  );
 }
 
 // Comportamiento esperado (MVP): la transacción perdedora se revierte y el
@@ -202,8 +211,14 @@ const perdedor = codigos.findIndex((c) => c === "CORREO_DUPLICADO" || c === "CON
 const ganador = codigos.findIndex((c) => c === "OK");
 const docGanador = await Invitacion.findOne({ tokenHash: tokenHash(tokens[ganador]) }).lean();
 const docPerdedor = await Invitacion.findOne({ tokenHash: tokenHash(tokens[perdedor]) }).lean();
-assert(docGanador?.estado === "usada" && Boolean(docGanador.usuarioVinculadoId), "la ganadora debe quedar usada y vinculada");
-assert(docPerdedor?.estado === "pendiente" && !docPerdedor.usuarioVinculadoId, "la perdedora debe volver a pendiente sin vincular");
+assert(
+  docGanador?.estado === "usada" && Boolean(docGanador.usuarioVinculadoId),
+  "la ganadora debe quedar usada y vinculada",
+);
+assert(
+  docPerdedor?.estado === "pendiente" && !docPerdedor.usuarioVinculadoId,
+  "la perdedora debe volver a pendiente sin vincular",
+);
 
 const reintento = await reclamarInvitacion({
   token: tokens[perdedor],

@@ -1,8 +1,10 @@
+import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { Invitacion } from "../src/models/invitacion.js";
 import { Socio } from "../src/models/socio.js";
+import { Tutor } from "../src/models/tutor.js";
 import { Usuario } from "../src/models/usuario.js";
 import { reclamarInvitacion } from "../src/servicios/reclamarInvitacion.js";
 
@@ -29,37 +31,33 @@ const invitacion = await Invitacion.create({
   expiraEn: new Date(Date.now() + 60 * 60 * 1000),
 });
 
+const email = `reintento-${Date.now()}@ejemplo.com`;
+
 try {
-  await db.admin().command({
+  // `count` acumula las veces que se ha disparado el fallo en este servidor.
+  const antes = await db.admin().command({
     configureFailPoint: "failCommand",
     mode: { times: 1 },
     data: { failCommands: ["findAndModify"], errorCode: 112, closeConnection: false },
   });
-  console.log("failpoint instalado: primer findAndModify falla con WriteConflict (112)");
 
-  try {
-    const resultado = await reclamarInvitacion({
-      token,
-      email: `reintento-${Date.now()}@ejemplo.com`,
-      password,
-      datosTutor: { nombre: "Tutor" },
-    });
-    console.log("resultado: OK", JSON.stringify(resultado));
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    const labels = "errorLabels" in (err as object) ? (err as { errorLabels?: string[] }).errorLabels : undefined;
-    console.log("resultado: ERROR", detail, "labels=", labels);
-  }
+  const resultado = await reclamarInvitacion({ token, email, password, datosTutor: { nombre: "Tutor" } });
 
+  const despues = await db.admin().command({ configureFailPoint: "failCommand", mode: "off" });
+  assert.equal(despues.count - antes.count, 1, "el WriteConflict simulado debe haberse disparado una vez");
+
+  assert.equal(resultado.anadidoAhora, true, "el reintento debe vincular al tutor");
   const doc = await Invitacion.findById(invitacion._id).lean();
-  console.log(`invitación: estado=${doc?.estado} vinculada=${Boolean(doc?.usuarioVinculadoId)}`);
-} finally {
-  try {
-    await db.admin().command({ configureFailPoint: "failCommand", mode: "off" });
-    console.log("failpoint desactivado");
-  } catch {
-    // El mongod temporal se apaga justo después.
-  }
-}
+  assert.equal(doc?.estado, "usada", "la invitación debe quedar usada");
+  assert.equal(String(doc?.usuarioVinculadoId), String(resultado.usuario._id), "y vinculada a la cuenta creada");
+  assert.equal(await Usuario.countDocuments({ email }), 1, "una sola cuenta");
+  assert.equal(await Tutor.countDocuments({ usuarioId: resultado.usuario._id }), 1, "un solo tutor");
+  const socioDespues = await Socio.findById(socio._id).lean();
+  assert.deepStrictEqual(socioDespues?.tutores.map(String), [String(resultado.tutorId)], "vinculado una sola vez");
 
-await desconectarBd();
+  console.log("OK: la transacción se reintenta tras un WriteConflict sin duplicar nada");
+} finally {
+  // El fallo es global del servidor: no debe quedar activo para otras pruebas.
+  await db.admin().command({ configureFailPoint: "failCommand", mode: "off" });
+  await desconectarBd();
+}

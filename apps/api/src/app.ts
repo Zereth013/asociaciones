@@ -62,7 +62,8 @@ function limpiarVentanas(ahora: number): void {
 app.post("/api/invitaciones/reclamar", async (req, res) => {
   const ahora = Date.now();
   const ip = req.ip ?? req.socket.remoteAddress ?? "ip-desconocida";
-  const correo = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const cuerpo = req.body as { email?: unknown } | undefined;
+  const correo = typeof cuerpo?.email === "string" ? cuerpo.email.trim().toLowerCase() : "";
 
   limpiarVentanas(ahora);
   const porIp = pasarLimite(`ip:${ip}`, MAX_POR_IP, ahora);
@@ -110,7 +111,7 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 app.post("/api/auth/logout", async (req, res) => {
-  const token = req.cookies?.[SESION_COOKIE];
+  const token = (req.cookies as Record<string, unknown> | undefined)?.[SESION_COOKIE];
 
   try {
     if (typeof token === "string" && token.length > 0) {
@@ -129,45 +130,32 @@ app.post("/api/auth/logout", async (req, res) => {
   res.status(200).end();
 });
 
-app.delete(
-  "/api/secciones/:id",
-  requiereSesion,
-  requiereRol("admin"),
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      await borrarSeccion(Array.isArray(id) ? (id[0] ?? "") : id);
-      res.status(200).end();
-    } catch (err) {
-      if (err instanceof AppError) {
-        res.status(err.httpStatus).json({ code: err.code, message: err.message });
-        return;
-      }
-      console.error("Error borrando sección:", err);
-      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+app.delete("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
+  try {
+    const id = req.params.id;
+    await borrarSeccion(Array.isArray(id) ? (id[0] ?? "") : id);
+    res.status(200).end();
+  } catch (err) {
+    if (err instanceof AppError) {
+      res.status(err.httpStatus).json({ code: err.code, message: err.message });
+      return;
     }
-  },
-);
+    console.error("Error borrando sección:", err);
+    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+  }
+});
 
-app.patch(
-  "/api/secciones/:id",
-  requiereSesion,
-  requiereRol("admin"),
-  async (req, res) => {
-    try {
-      const id = req.params.id;
-      const seccion = await actualizarSeccion(
-        Array.isArray(id) ? (id[0] ?? "") : id,
-        req.body,
-      );
-      res.status(200).json(seccion);
-    } catch (err) {
-      if (err instanceof AppError) {
-        res.status(err.httpStatus).json({ code: err.code, message: err.message });
-        return;
-      }
-      console.error("Error actualizando sección:", err);
-      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
+  try {
+    const id = req.params.id;
+    const seccion = await actualizarSeccion(Array.isArray(id) ? (id[0] ?? "") : id, req.body);
+    res.status(200).json(seccion);
+  } catch (err) {
+    if (err instanceof AppError) {
+      res.status(err.httpStatus).json({ code: err.code, message: err.message });
+      return;
     }
-  },
-);
+    console.error("Error actualizando sección:", err);
+    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+  }
+});

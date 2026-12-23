@@ -4,19 +4,34 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm test --workspace apps/api && npm test --workspace apps/web -- --watch=false"
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@angular/core": "^22.3.4",
-    "typescript": "~6.0.2"
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.15.0",
+    "angular-eslint": "^22.9.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.77.0"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "private": "true",
+  "private": true,
+  "engines": {
+    "node": "^24.15.0",
+    "npm": "^11.0.0"
+  },
   "workspaces": [
     "apps/*"
   ]

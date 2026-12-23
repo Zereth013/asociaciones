@@ -7,10 +7,10 @@ Foundation for a management platform for associations, inspired by a local scout
 ## What is implemented
 
 - npm workspaces monorepo: `apps/web` (Angular 22) and `apps/api` (Express 5 + TypeScript).
-- Zod-validated environment configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`).
+- Zod-validated environment configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`, `PUBLIC_URL`). `NODE_ENV` is required and the database name must match it, or the API does not start (see [ADR 0002](docs/adr/0002-entornos-y-portabilidad.md)).
 - MongoDB connection through Mongoose with retry on startup.
 - `GET /health` endpoint.
-- Docker Compose definition for MongoDB 8.
+- Docker Compose definition for MongoDB 9.0.2: a development server and a separate test server, each a single-node replica set.
 - Architectural decision record: [modular monolith over microservices](docs/adr/0001-monolito-modular.md).
 
 ## Stack
@@ -30,23 +30,53 @@ TypeScript · Angular · Node.js · Express · MongoDB · Mongoose · Zod · Doc
 
 ## Run locally
 
-Requirements: Node.js, npm, and either Docker or a local MongoDB instance.
+Requirements: Node.js 24 (24.15 or later), npm 11, and Docker with Docker Compose.
 
 ```bash
 cp apps/api/.env.example apps/api/.env
-docker compose up -d
+docker compose up -d --wait
 npm install
 npm run dev --workspace apps/api
 npm start --workspace apps/web
 ```
 
-The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. If MongoDB runs locally instead of Docker, keep `MONGODB_URI=mongodb://127.0.0.1:27017/asociaciones`; with Docker Compose use port `27018`, as noted in `.env.example`.
+The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. MongoDB runs in Docker (`docker compose up -d --wait`): the development database listens on port `27018` as replica set `rs0`, as set in `.env.example`. A standalone MongoDB is not enough, because claiming invitations and deleting sections use transactions.
 
-The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at a test database with `$env:MONGODB_URI = "mongodb://127.0.0.1:27017/asociaciones_pruebas"`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
+The API development command loads `apps/api/.env`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
 
-The Angular workspace is at the repository root, so `ng serve` also works when started from `apps/api`.
+Development data lives in a Docker volume; `docker compose down -v` deletes it. Persistence, backups and restore are described in [docs/operacion/mongodb.md](docs/operacion/mongodb.md) (in Spanish).
+
+The Angular workspace is in `apps/web`: run Angular CLI commands from that folder (for example `npx ng serve`), or use the npm scripts with `--workspace apps/web`.
 
 <!-- TODO: add a screenshot of the landing page under docs/screenshots/ -->
+
+## Tests
+
+```bash
+docker compose up -d --wait
+npm test
+npm run typecheck --workspace apps/api
+```
+
+`npm test` runs the API integration tests, one file at a time, and then the web unit tests. The API tests need MongoDB; the web tests do not. The test runner does not check types, which is what `typecheck` does.
+
+**The API tests delete all data in the database they use.** They read `apps/api/.env.pruebas`, which points at `mongo-pruebas` (port `27019`, data kept in memory), and refuse any database whose name does not end in `_pruebas`. Variables already set in your terminal take precedence over that file.
+
+To run a single API test, from `apps/api`: `node --env-file=.env.pruebas --import tsx scripts/prueba-logout.ts`.
+
+## Code style
+
+```bash
+npm run lint          # ESLint, for the whole repository
+npm run format        # rewrite files with Prettier
+npm run format:check  # check the format without writing
+```
+
+The shared settings are in `eslint.config.mjs`, `.prettierrc.json` and `.editorconfig`. `.gitattributes` keeps LF line endings on every system, including Windows.
+
+## Continuous integration
+
+On every push and pull request, GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) installs from the lockfile on a clean Linux machine, checks format, lint and types, builds both apps and runs `npm test` against `mongo-pruebas`. It needs no secrets.
 
 ## Decisions and next steps
 

@@ -1,4 +1,6 @@
 import mongoose from "mongoose";
+import { esBdDe, nombreBdDesdeUri } from "../src/config/entornos.js";
+import { OPCIONES_CONEXION } from "../src/indices.js";
 import { inicializarModelos } from "../src/models/index.js";
 
 export interface BdPruebas {
@@ -6,22 +8,9 @@ export interface BdPruebas {
   dbName: string;
 }
 
-function nombreBdDesdeUri(uri: string): string {
-  return decodeURIComponent(new URL(uri).pathname.replace(/^\//, ""));
-}
-
-// Lista explícita de sufijos permitidos. Si hace falta otro nombre, se añade a propósito.
-const SUFIJOS_BD_PRUEBAS = ["_pruebas", "_pruebas_rs"] as const;
-
-export function esNombreBdPruebas(dbName: string): boolean {
-  return SUFIJOS_BD_PRUEBAS.some((sufijo) => dbName.endsWith(sufijo));
-}
-
 function assertBdPruebas(dbName: string, origen: string): void {
-  if (!dbName || !esNombreBdPruebas(dbName)) {
-    throw new Error(
-      `Negado (${origen}): la BD '${dbName}' no es de pruebas (nombre permitido: *${SUFIJOS_BD_PRUEBAS.join(" o *")})`,
-    );
+  if (!esBdDe("test", dbName)) {
+    throw new Error(`Negado (${origen}): la BD '${dbName}' no es de pruebas (el nombre debe terminar en _pruebas)`);
   }
 }
 
@@ -35,7 +24,7 @@ export async function conectarBdPruebas(): Promise<BdPruebas> {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error(
-      "Define MONGODB_URI (BD de prueba). Ej: mongodb://127.0.0.1:27017/asociaciones_pruebas?retryWrites=false",
+      "Define MONGODB_URI (BD de prueba). Ej: mongodb://127.0.0.1:27019/asociaciones_pruebas?replicaSet=rs-pruebas",
     );
   }
 
@@ -43,12 +32,16 @@ export async function conectarBdPruebas(): Promise<BdPruebas> {
   const dbName = nombreBdDesdeUri(uri);
   assertBdPruebas(dbName, "URI");
 
-  await mongoose.connect(uri);
+  // 5 s en lugar de los 30 por defecto: sin MongoDB, fallar pronto.
+  await mongoose.connect(uri, { ...OPCIONES_CONEXION, serverSelectionTimeoutMS: 5_000 });
   const db = mongoose.connection.db;
   if (!db) throw new Error("Sin conexión a BD");
 
   // Doble comprobación sobre la conexión real.
   assertBdPruebas(mongoose.connection.name, "conexión");
+
+  // Los índices únicos deben existir antes de que la prueba escriba.
+  await inicializarModelos();
 
   return { db, dbName: mongoose.connection.name };
 }

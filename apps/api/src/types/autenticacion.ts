@@ -9,6 +9,8 @@ export interface AutenticacionSesion {
 }
 
 declare global {
+  // Así se amplían los tipos de Express; no hay alternativa con módulos ES.
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       autenticacion?: AutenticacionSesion;

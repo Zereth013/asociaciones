@@ -88,7 +88,11 @@ function asegurarErrorLogin(
   const body = resultado.body as Record<string, unknown>;
   asegurar(body.code === code, `code ${code} (${caso})`, `recibido ${String(body.code)}`);
   asegurar(body.message === message, `message esperado (${caso})`, `recibido ${String(body.message)}`);
-  asegurar(resultado.setCookie.length === 0, `sin Set-Cookie (${caso})`, `recibido ${JSON.stringify(resultado.setCookie)}`);
+  asegurar(
+    resultado.setCookie.length === 0,
+    `sin Set-Cookie (${caso})`,
+    `recibido ${JSON.stringify(resultado.setCookie)}`,
+  );
 }
 
 async function ejecutar(nombre: string, fn: () => Promise<void>): Promise<boolean> {
@@ -147,7 +151,10 @@ async function main(): Promise<void> {
 
   resultados.push(
     await ejecutar("cuenta inexistente y contraseña incorrecta responden idéntico", async () => {
-      asegurar(resCuentaInexistente !== undefined && resPasswordIncorrecta !== undefined, "ambas respuestas HTTP disponibles");
+      asegurar(
+        resCuentaInexistente !== undefined && resPasswordIncorrecta !== undefined,
+        "ambas respuestas HTTP disponibles",
+      );
       assert.deepStrictEqual(
         resCuentaInexistente,
         resPasswordIncorrecta,
@@ -176,22 +183,25 @@ async function main(): Promise<void> {
   await crearUsuarioConPasswordConocida(EMAIL_DESACTIVADO, false);
 
   resultados.push(
-    await ejecutar("cuenta desactivada + contraseña incorrecta -> 401 genérico, sin cookie e idéntico a inexistente", async () => {
-      resDesactivadaPasswordIncorrecta = await postLogin(EMAIL_DESACTIVADO, PASSWORD_INCORRECTA);
-      asegurarErrorLogin(
-        resDesactivadaPasswordIncorrecta,
-        401,
-        "CREDENCIALES_NO_VALIDAS",
-        "Correo o contraseña incorrectos",
-        "cuenta desactivada con password incorrecta",
-      );
-      asegurar(resCuentaInexistente !== undefined, "respuesta de cuenta inexistente disponible");
-      assert.deepStrictEqual(
-        resDesactivadaPasswordIncorrecta,
-        resCuentaInexistente,
-        "no debe distinguir cuenta desactivada de inexistente cuando la contraseña es incorrecta",
-      );
-    }),
+    await ejecutar(
+      "cuenta desactivada + contraseña incorrecta -> 401 genérico, sin cookie e idéntico a inexistente",
+      async () => {
+        resDesactivadaPasswordIncorrecta = await postLogin(EMAIL_DESACTIVADO, PASSWORD_INCORRECTA);
+        asegurarErrorLogin(
+          resDesactivadaPasswordIncorrecta,
+          401,
+          "CREDENCIALES_NO_VALIDAS",
+          "Correo o contraseña incorrectos",
+          "cuenta desactivada con password incorrecta",
+        );
+        asegurar(resCuentaInexistente !== undefined, "respuesta de cuenta inexistente disponible");
+        assert.deepStrictEqual(
+          resDesactivadaPasswordIncorrecta,
+          resCuentaInexistente,
+          "no debe distinguir cuenta desactivada de inexistente cuando la contraseña es incorrecta",
+        );
+      },
+    ),
   );
 
   const ok = resultados.every(Boolean);

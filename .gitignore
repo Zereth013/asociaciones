@@ -4,6 +4,11 @@ dist
 .angular
 *.log
 
+# Copias de la base de datos: contienen datos personales y hashes de contraseña.
+*.archive
+*.archive.gz
+copias-asociaciones/
+
 # Exploraciones one-off: URI fija o volcados con datos/hashes. No versionar.
 apps/api/scripts/probar-email-usuario.mjs
 apps/api/scripts/pruebas_indices.mjs

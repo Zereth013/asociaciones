@@ -44,6 +44,8 @@ The API listens on `http://localhost:3000` and the web app on `http://localhost:
 
 The API development command loads `apps/api/.env`; standalone integration scripts require `MONGODB_URI` in the current terminal. From `apps/api`, PowerShell users can point them at the test server (`mongo-pruebas`, port `27019`, data kept in memory) with `$env:NODE_ENV = "test"; $env:MONGODB_URI = "mongodb://127.0.0.1:27019/asociaciones_pruebas?replicaSet=rs-pruebas"`. These variables stay set in that terminal and take precedence over `.env`, so use another terminal for the API. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
 
+Development data lives in a Docker volume; `docker compose down -v` deletes it. Persistence, backups and restore are described in [docs/operacion/mongodb.md](docs/operacion/mongodb.md) (in Spanish).
+
 The Angular workspace is in `apps/web`: run Angular CLI commands from that folder (for example `npx ng serve`), or use the npm scripts with `--workspace apps/web`.
 
 <!-- TODO: add a screenshot of the landing page under docs/screenshots/ -->

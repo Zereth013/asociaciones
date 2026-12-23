@@ -65,6 +65,15 @@ Se permiten las siguientes excepciones justificadas:
 
 Estas excepciones deberán mantenerse limitadas a las operaciones que las justifican, evitando convertirlas en dependencias generales entre módulos.
 
+### Aplicación gradual
+
+No se hará un traslado en bloque del código existente.
+
+- Toda funcionalidad nueva se escribe directamente en su módulo, dentro de `modulos/`.
+- El código anterior se queda donde está y se mueve solo cuando haya que modificarlo a fondo.
+- Mientras convivan las dos organizaciones, estas reglas se aplican a `modulos/`, y un módulo podrá importar el código antiguo que todavía no tenga módulo propio.
+- La comprobación automática de las fronteras con el linter queda aplazada.
+
 ## Alternativas descartadas
 
 ### Mantener la organización por capas

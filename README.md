@@ -169,19 +169,20 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 
 ## Decisiones de arquitectura
 
-- [ADR 0001: monolito modular en vez de microservicios](docs/adr/0001-monolito-modular.md). Las fronteras entre módulos están decididas, pero **todavía no implementadas**: todas las rutas siguen en `app.ts`.
+- [ADR 0001: monolito modular en vez de microservicios](docs/adr/0001-monolito-modular.md). Las fronteras entre módulos se aplican de forma gradual: las rutas actuales siguen en `app.ts`.
 - [ADR 0002: entornos separados y configuración fuera del código](docs/adr/0002-entornos-y-portabilidad.md).
-- [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-37). Describe el diseño, que va más allá de lo implementado.
+- [ADR 0003: estructura modular de la API](docs/adr/0003-estructura-de-modulos.md). El código nuevo nace en su módulo; el anterior se mueve cuando haya que modificarlo a fondo.
+- [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-38). Describe el diseño, que va más allá de lo implementado.
 - [Referencia de la API](docs/api.md), con las sesiones y los códigos de error.
 
 ## Hoja de ruta
 
 Trabajo previsto, en orden. Nada de esto está implementado salvo lo indicado arriba, y no hay fechas.
 
-1. Dividir la API en módulos con un manejo de errores común.
-2. Cerrar los fallos de seguridad conocidos, como los límites de intentos del reclamo y del login.
-3. Primer flujo completo: un administrador invita a una familia y la familia entra.
-4. Secciones y movimientos de socios.
-5. Actividades e inscripciones.
-6. Preparación para datos reales.
+1. Crear el primer administrador y entrar en la aplicación desde la web.
+2. Socios y secciones.
+3. Invitar a las familias.
+4. Actividades y calendario.
+5. Inscripciones y asistencia.
+6. Preparación para datos reales: límite de intentos en el login, verificación del correo, privacidad y despliegue.
 7. Pedidos, cuotas y rondas (fuera de la primera versión).

@@ -8,8 +8,8 @@
  * En un servidor sin tsx: `node dist/herramientas/indices.js` con las mismas opciones.
  */
 import mongoose from "mongoose";
-import { env } from "../config/env.js";
-import { compararIndices, ErrorIndices, OPCIONES_CONEXION, prepararIndices } from "../indices.js";
+import { env } from "../compartido/config/env.js";
+import { compararIndices, ErrorIndices, OPCIONES_CONEXION, prepararIndices } from "../compartido/db/indices.js";
 import { MODELOS } from "../models/index.js";
 
 const [opcion, objetivo] = process.argv.slice(2);

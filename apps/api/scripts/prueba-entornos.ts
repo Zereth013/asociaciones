@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { nombreBdDesdeUri, problemaDeBd, type Entorno } from "../src/config/entornos.js";
+import { nombreBdDesdeUri, problemaDeBd, type Entorno } from "../src/compartido/config/entornos.js";
 
 /**
  * Comprueba la regla entorno <-> base (ADR 0002) y que la configuración de la API la aplica.
@@ -49,7 +49,7 @@ function cargarConfiguracion(variables: Record<string, string>) {
   delete entorno.PORT;
   const resultado = spawnSync(
     process.execPath,
-    ["--import", "tsx", fileURLToPath(new URL("../src/config/env.ts", import.meta.url))],
+    ["--import", "tsx", fileURLToPath(new URL("../src/compartido/config/env.ts", import.meta.url))],
     {
       cwd: fileURLToPath(new URL("..", import.meta.url)),
       env: { ...entorno, ...variables },

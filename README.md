@@ -64,7 +64,8 @@ Aplicación Angular con una sola ruta, la portada, cargada de forma diferida.
 │   ├── api/
 │   │   ├── scripts/        # pruebas de la API (prueba-*.ts)
 │   │   └── src/
-│   │       ├── config/     # validación del entorno
+│   │       ├── compartido/ # código común: configuración, base de datos y errores
+│   │       ├── config/     # cookie de sesión
 │   │       ├── middleware/ # comprobación de sesión y rol
 │   │       ├── models/     # modelos de Mongoose
 │   │       ├── servicios/  # operaciones de negocio

@@ -4,7 +4,7 @@ import type { Server } from "node:http";
 import argon2 from "argon2";
 import mongoose from "mongoose";
 import { SESION_COOKIE } from "../src/config/cookies.js";
-import { env } from "../src/config/env.js";
+import { env } from "../src/compartido/config/env.js";
 import { DURACION_SESION_MS } from "../src/servicios/login.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario } from "../src/models/usuario.js";

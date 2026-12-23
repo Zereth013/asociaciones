@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { SESION_COOKIE } from "./config/cookies.js";
-import { env } from "./config/env.js";
+import { env } from "./compartido/config/env.js";
 import { requiereRol } from "./middleware/requiereRol.js";
 import { requiereSesion } from "./middleware/requiereSesion.js";
 import { Sesion } from "./models/sesiones.js";

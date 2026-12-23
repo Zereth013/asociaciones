@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { esBdDe, nombreBdDesdeUri } from "../src/config/entornos.js";
-import { OPCIONES_CONEXION } from "../src/indices.js";
+import { esBdDe, nombreBdDesdeUri } from "../src/compartido/config/entornos.js";
+import { OPCIONES_CONEXION } from "../src/compartido/db/indices.js";
 import { inicializarModelos } from "../src/models/index.js";
 
 export interface BdPruebas {

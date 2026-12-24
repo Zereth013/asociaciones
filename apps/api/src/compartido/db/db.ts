@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { env } from "./config/env.js";
+import { env } from "../config/env.js";
 import { OPCIONES_CONEXION } from "./indices.js";
 
 const RETRY_DELAY_MS = 5_000;

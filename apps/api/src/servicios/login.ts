@@ -4,7 +4,7 @@ import type { Types } from "mongoose";
 import { z } from "zod";
 import { Sesion } from "../models/sesiones.js";
 import { Usuario } from "../models/usuario.js";
-import { AppError } from "./reclamarInvitacion.js";
+import { AppError } from "../compartido/errores/index.js";
 
 export const DURACION_SESION_MS = 24 * 60 * 60 * 1000;
 

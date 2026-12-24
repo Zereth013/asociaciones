@@ -6,17 +6,7 @@ import { Invitacion } from "../models/invitacion.js";
 import { Socio } from "../models/socio.js";
 import { Tutor } from "../models/tutor.js";
 import { Usuario, type Rol } from "../models/usuario.js";
-
-export class AppError extends Error {
-  constructor(
-    public readonly code: string,
-    public readonly httpStatus: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AppError";
-  }
-}
+import { AppError } from "../compartido/errores/index.js";
 
 // Exportado para pruebas de integración: mapea un E11000 real del driver.
 export function clasificarErrorDuplicadoReclamo(err: mongoose.mongo.MongoServerError): AppError {
@@ -55,9 +45,9 @@ const MAX_INTENTOS_FALLIDOS = 5;
 const MSG_INVITACION = "Invitación no válida, ya usada o expirada";
 const MSG_CUENTA = "Esta cuenta no puede usarse para esta invitación";
 
-// Se llama SOLO cuando la contraseña falla. La escritura va fuera de la
+// Se llama cuando falla la contraseña o el correo no es el de destino. La escritura va fuera de la
 // transacción a propósito: aunque lancemos el error, el contador persiste.
-// Así un enlace válido no permite probar contraseñas sin límite.
+// Así un enlace válido no permite probar contraseñas ni correos sin límite.
 async function registrarIntentoFallido(invitacionId: Types.ObjectId): Promise<void> {
   // El incremento y la cancelación van en LA MISMA operación atómica.
   // Calcular el umbral fuera permitiría que dos fallos concurrentes leyeran
@@ -109,6 +99,15 @@ export async function reclamarInvitacion(input: unknown) {
       throw new AppError("INVITACION_NO_VALIDA", 409, MSG_INVITACION);
     }
 
+    // Si la invitación es para un correo concreto, solo ese puede usarla (D-38).
+    // Se responde igual que ante un enlace caducado: quien lo tenga sin ser su
+    // destinatario no debe saber que sirve para otra persona.
+    const destino = invitacionPrevia.emailDestino;
+    if (destino != null && destino !== correo) {
+      await registrarIntentoFallido(invitacionPrevia._id);
+      throw new AppError("INVITACION_NO_VALIDA", 409, MSG_INVITACION);
+    }
+
     // 3) Resolver la cuenta FUERA de la transacción: argon2 es lento.
     const usuarioPrevio = await Usuario.findOne({ email: correo }).lean();
     let hashPrecalculado: string | undefined;
@@ -139,7 +138,8 @@ export async function reclamarInvitacion(input: unknown) {
       //    new:false devuelve el documento anterior, con socioId, sin ventana
       //    entre marcar como usada y leer a qué socio pertenece.
       const invitacion = await Invitacion.findOneAndUpdate(
-        { tokenHash, estado: "pendiente", expiraEn: { $gt: new Date() } },
+        // El correo se vuelve a exigir aquí: el filtro previo no es atómico.
+        { tokenHash, estado: "pendiente", expiraEn: { $gt: new Date() }, emailDestino: { $in: [null, correo] } },
         { $set: { estado: "usada", usadaEn: new Date() } },
         // `returnDocument: "before"` es el equivalente no obsoleto a `new: false`.
         { session: tx, returnDocument: "before" },

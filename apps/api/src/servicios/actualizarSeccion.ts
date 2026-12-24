@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { z } from "zod";
 import { Seccion, type Seccion as SeccionDoc } from "../models/seccion.js";
 import { obtenerHookAntesDeActualizar } from "./borrarSeccion.hooks-test.js";
-import { AppError } from "./reclamarInvitacion.js";
+import { AppError } from "../compartido/errores/index.js";
 
 const DATOS_INVALIDOS = new AppError("DATOS_INVALIDOS", 400, "Datos no válidos para actualizar la sección");
 const NO_ENCONTRADA = new AppError("SECCION_NO_ENCONTRADA", 404, "No se encontró la sección");

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import type { Server } from "node:http";
 import mongoose, { type Types } from "mongoose";
-import { app } from "../src/app.js";
 import { SESION_COOKIE } from "../src/config/cookies.js";
 import { requiereSesion } from "../src/middleware/requiereSesion.js";
 import { Sesion } from "../src/models/sesiones.js";
 import { Usuario, type Rol } from "../src/models/usuario.js";
 import { esRequestAutenticado } from "../src/types/autenticacion.js";
+import { crearAppPruebas } from "./_app-pruebas.js";
 import { conectarBdPruebas, desconectarBd, limpiarColecciones } from "./_db-pruebas.js";
 
 const COOKIE = SESION_COOKIE;
@@ -20,18 +20,20 @@ const { dbName } = await conectarBdPruebas();
 let server: Server | undefined;
 let baseUrl = "";
 
-app.get("/api/prueba-requiere-sesion", requiereSesion, (req, res) => {
-  if (!esRequestAutenticado(req)) {
-    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
-    return;
-  }
+const app = crearAppPruebas((pruebas) => {
+  pruebas.get("/api/prueba-requiere-sesion", requiereSesion, (req, res) => {
+    if (!esRequestAutenticado(req)) {
+      res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
+      return;
+    }
 
-  res.json({
-    autenticacion: {
-      _id: req.autenticacion._id.toString(),
-      rol: req.autenticacion.rol,
-      sesionId: req.autenticacion.sesionId.toString(),
-    },
+    res.json({
+      autenticacion: {
+        _id: req.autenticacion._id.toString(),
+        rol: req.autenticacion.rol,
+        sesionId: req.autenticacion.sesionId.toString(),
+      },
+    });
   });
 });
 

@@ -1,124 +1,196 @@
 # asociaciones
 
-Foundation for a management platform for associations, inspired by a local scout group. Personal project, currently in progress.
+## Descripción del proyecto
 
-> **Status:** architecture and local development setup are in place. Domain features are the next step.
+Plataforma de gestión de asociaciones: socios, familias, secciones y actividades. El primer caso es un grupo scout local, y el modelo pretende poder adaptarse a otras asociaciones. Es un proyecto personal que además sirve para aprender ingeniería de software.
 
-## What is implemented
+## Estado actual
 
-- npm workspaces monorepo: `apps/web` (Angular 22) and `apps/api` (Express 5 + TypeScript).
-- Zod-validated environment configuration (`NODE_ENV`, `PORT`, `MONGODB_URI`, `PUBLIC_URL`). `NODE_ENV` is required and the database name must match it, or the API does not start (see [ADR 0002](docs/adr/0002-entornos-y-portabilidad.md)).
-- MongoDB connection through Mongoose with retry on startup.
-- `GET /health` endpoint.
-- Docker Compose definition for MongoDB 9.0.9: a development server and a separate test server, each a single-node replica set.
-- Architectural decision record: [modular monolith over microservices](docs/adr/0001-monolito-modular.md).
+**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web es solo una portada.
 
-## Stack
+### Limitaciones conocidas
 
-TypeScript · Angular · Node.js · Express · MongoDB · Mongoose · Zod · Docker Compose
+- **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
+- El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
+- Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
+- La web no llama a la API y su botón «Acceder» no hace nada.
+- No hay despliegue preparado.
 
-## Structure
+## Funcionalidad implementada
+
+### API
+
+| Ruta                              | Qué hace                                                               |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `GET /health`                     | Comprueba que la API responde                                          |
+| `POST /api/invitaciones/reclamar` | Reclama una invitación y vincula una cuenta de familia a un socio      |
+| `POST /api/auth/login`            | Abre una sesión en el servidor, identificada con una cookie `HttpOnly` |
+| `POST /api/auth/logout`           | Revoca la sesión y borra la cookie                                     |
+| `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
+| `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
+
+- Las contraseñas se guardan con Argon2id. De los tokens de sesión y de invitación solo se guarda el SHA-256.
+- `requiereSesion` comprueba la sesión y la cuenta en cada petición; `requiereRol` comprueba el rol global del usuario.
+- Reclamar una invitación y borrar una sección se hacen en transacciones de MongoDB.
+- Los índices se gestionan de forma explícita al arrancar: en desarrollo se crean los que faltan, en producción solo se comprueban y nunca se borran automáticamente. Mientras tanto `/api` responde `503`.
+
+Las peticiones, respuestas y códigos de error están en [docs/api.md](docs/api.md).
+
+### Modelos de datos
+
+Hay modelos de Mongoose para usuarios, tutores, socios, secciones, asignaciones a sección, invitaciones, sesiones y actividades. La mayoría todavía no tiene rutas. La auditoría de secciones y las inscripciones están diseñadas, pero no tienen modelo.
+
+### Web
+
+Aplicación Angular con una sola ruta, la portada, cargada de forma diferida.
+
+## Tecnologías
+
+| Ámbito        | Tecnología                                                            |
+| ------------- | --------------------------------------------------------------------- |
+| Lenguaje      | TypeScript 6.0                                                        |
+| Web           | Angular 22                                                            |
+| API           | Node.js 24, Express 5, Zod 4, Argon2                                  |
+| Base de datos | MongoDB 9.0.9 (replica set de un nodo), Mongoose 9                    |
+| Pruebas       | Ejecutor de pruebas de Node.js (API), Vitest 5 (web)                  |
+| Herramientas  | npm workspaces, Docker Compose, ESLint 10, Prettier 3, GitHub Actions |
+
+## Estructura del proyecto
 
 ```text
 .
 ├── apps/
-│   ├── api/    # Express API: app, server, config validation, database
-│   └── web/    # Angular application
-├── docs/adr/   # Architecture decision records
-└── docker-compose.yml
+│   ├── api/
+│   │   ├── scripts/        # pruebas de la API (prueba-*.ts)
+│   │   └── src/
+│   │       ├── compartido/ # código común: configuración, base de datos y errores
+│   │       ├── config/     # cookie de sesión
+│   │       ├── middleware/ # comprobación de sesión y rol
+│   │       ├── models/     # modelos de Mongoose
+│   │       ├── servicios/  # operaciones de negocio
+│   │       ├── app.ts      # rutas
+│   │       └── server.ts   # arranque
+│   └── web/                # aplicación Angular
+├── docs/
+│   ├── adr/                # decisiones de arquitectura
+│   ├── modelo/             # modelo de datos y decisiones numeradas
+│   ├── operacion/          # MongoDB: persistencia, copias, índices
+│   └── api.md              # referencia de la API HTTP
+├── .github/workflows/      # integración continua
+└── docker-compose.yml      # MongoDB para desarrollo y pruebas
 ```
 
-## Run locally
+## Puesta en marcha
 
-Requirements: Node.js 24 (24.15 or later), npm 11, and Docker with Docker Compose.
+### Requisitos
+
+- Node.js 24 (24.15 o posterior) y npm 11
+- Docker con Docker Compose
+- Git
+
+No basta con un MongoDB independiente, porque algunas operaciones usan transacciones. Docker Compose proporciona un replica set.
+
+### Arrancar en local
+
+Desde una terminal (bash, zsh o PowerShell):
 
 ```bash
+git clone https://github.com/Zereth013/asociaciones.git
+cd asociaciones
+npm ci
 cp apps/api/.env.example apps/api/.env
 docker compose up -d --wait
-npm install
 npm run dev --workspace apps/api
+```
+
+En una segunda terminal, desde la raíz del repositorio:
+
+```bash
 npm start --workspace apps/web
 ```
 
-The API listens on `http://localhost:3000` and the web app on `http://localhost:4200`. MongoDB runs in Docker (`docker compose up -d --wait`): the development database listens on port `27018` as replica set `rs0`, as set in `.env.example`. A standalone MongoDB is not enough, because claiming invitations and deleting sections use transactions.
+La API escucha en `http://localhost:3000` y escribe `API preparada` cuando está lista. La web está en `http://localhost:4200`, y su servidor de desarrollo reenvía `/api` a la API. Para comprobar ambas, abre `http://localhost:4200/api/health`: debe devolver `{"status":"ok"}`.
 
-The API development command loads `apps/api/.env`. In PowerShell, use `curl.exe` to invoke curl because `curl` is an alias for `Invoke-WebRequest`.
-
-Development data lives in a Docker volume; `docker compose down -v` deletes it. Persistence, backups and restore are described in [docs/operacion/mongodb.md](docs/operacion/mongodb.md) (in Spanish).
-
-The Angular workspace is in `apps/web`: run Angular CLI commands from that folder (for example `npx ng serve`), or use the npm scripts with `--workspace apps/web`.
-
-<!-- TODO: add a screenshot of the landing page under docs/screenshots/ -->
-
-## Tests
+En una instalación nueva no existe ninguna cuenta. Para crear un administrador:
 
 ```bash
-docker compose up -d --wait
+npm run crear-admin --workspace apps/api -- correo@ejemplo.com
+```
+
+La contraseña se genera al azar y se muestra una sola vez. Si el correo ya tiene cuenta, el comando falla y no la modifica.
+
+### Configuración
+
+La API lee variables de entorno. En desarrollo salen de `apps/api/.env`, que no se sube a git.
+
+| Variable      | Obligatoria | Descripción                                                  |
+| ------------- | ----------- | ------------------------------------------------------------ |
+| `NODE_ENV`    | Sí          | `development`, `test` o `production`                         |
+| `MONGODB_URI` | Sí          | El nombre de la base debe corresponder con `NODE_ENV`        |
+| `PORT`        | No          | `3000` si se omite                                           |
+| `PUBLIC_URL`  | No          | Dirección pública de la web. Si es `https`, usa `production` |
+
+El nombre de la base termina en `_desarrollo` en desarrollo y en `_pruebas` o `_pruebas_rs` en las pruebas; el de producción no usa ninguno de esos sufijos. Si no se cumple, la API no arranca. Ver [el ADR 0002](docs/adr/0002-entornos-y-portabilidad.md).
+
+### Base de datos
+
+Los datos de desarrollo se guardan en un volumen de Docker. `docker compose down -v` lo borra. Las copias de seguridad, la restauración y la gestión de índices están en [docs/operacion/mongodb.md](docs/operacion/mongodb.md).
+
+### Compilación para producción
+
+`npm run build --workspaces` compila las dos aplicaciones, y `npm start --workspace apps/api` ejecuta la API compilada con las variables ya definidas en el entorno. En producción la API no crea índices: ejecuta antes `node dist/herramientas/indices.js --crear` desde `apps/api`. El alojamiento y el despliegue están sin definir.
+
+## Pruebas
+
+```bash
+docker compose up -d --wait mongo-pruebas
 npm test
-npm run typecheck --workspace apps/api
 ```
 
-`npm test` runs the API integration tests, one file at a time, and then the web unit tests. The API tests need MongoDB; the web tests do not. The test runner does not check types, which is what `typecheck` does.
+`npm test` ejecuta las pruebas de la API y después las de la web.
 
-**The API tests delete all data in the database they use.** They read `apps/api/.env.pruebas`, which points at `mongo-pruebas` (port `27019`, data kept in memory), and refuse any database whose name does not end in `_pruebas`. Variables already set in your terminal take precedence over that file.
+- **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), la edición y el borrado de secciones, y los índices al arrancar.
+- **Web:** pruebas unitarias del componente raíz y de la portada. No necesitan base de datos.
 
-To run a single API test, from `apps/api`: `node --env-file=.env.pruebas --import tsx scripts/prueba-logout.ts`.
+**Las pruebas de la API borran todos los datos de la base que usan.** Leen `apps/api/.env.pruebas`, que apunta a `mongo-pruebas` (puerto `27019`, datos en memoria), y se niegan a usar una base cuyo nombre no termine en `_pruebas` o `_pruebas_rs`. Las variables ya definidas en tu terminal tienen prioridad sobre ese archivo.
 
-## Code style
+Para ejecutar una sola prueba de la API, desde `apps/api`:
 
 ```bash
-npm run lint          # ESLint, for the whole repository
-npm run format        # rewrite files with Prettier
-npm run format:check  # check the format without writing
+node --env-file=.env.pruebas --import tsx scripts/prueba-logout.ts
 ```
 
-The shared settings are in `eslint.config.mjs`, `.prettierrc.json` and `.editorconfig`. `.gitattributes` keeps LF line endings on every system, including Windows.
+## Calidad del código
 
-## Continuous integration
+```bash
+npm run lint                             # ESLint, para todo el repositorio
+npm run typecheck --workspace apps/api   # API y sus pruebas
+npm run format                           # reescribe los archivos con Prettier
+npm run format:check                     # comprueba el formato sin escribir
+```
 
-On every push and pull request, GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) installs from the lockfile on a clean Linux machine, checks format, lint and types, builds both apps and runs `npm test` against `mongo-pruebas`. It needs no secrets.
+El ejecutor de pruebas no comprueba los tipos: lo hace `typecheck`, y en la web la compilación. La configuración común está en `eslint.config.mjs`, `.prettierrc.json` y `.editorconfig`. `.gitattributes` mantiene saltos de línea LF en cualquier sistema, también en Windows.
 
-## Decisions and next steps
+## Integración continua
 
-- Decision: modular monolith with clear module boundaries. Microservices were considered and deferred; see the ADR.
-- **D-31 — Sesiones:** en un login correcto se crea un documento en `sesiones` solo después de verificar la contraseña y que la cuenta esté activa. La cookie `sid` contiene el token aleatorio de 256 bits en claro; en BD se guarda solo su hash SHA-256. La sesión se persiste antes de emitir `Set-Cookie` y responder: si falla la escritura, el login devuelve 500 sin cookie. Caduca a las 24 horas y no se renueva. Normalmente se registra la IP cuando está disponible (campo opcional, máximo 45 caracteres) y el user agent si se envía (máximo 255). El middleware de rutas protegidas comprueba en cada petición que la sesión siga vigente, no esté revocada y que el usuario siga activo; así, desactivar una cuenta tiene efecto en la siguiente petición protegida. Si la sesión se guarda pero falla el envío de la respuesta al cliente, puede quedar una sesión huérfana hasta caducar; sin el token no se puede usar.
-- **Configuración de firma:** no se valida un secreto de firma en producción porque las sesiones ya no se firman. La guarda de arranque vigente rechaza `PUBLIC_URL` HTTPS con `NODE_ENV` distinto de `production`, para asegurar que la cookie use `Secure`.
-- **D-32 — `requiereSesion`:**
-  - Cookie ausente o token inexistente, sesión caducada/revocada, o usuario inactivo/inexistente: mismo `401` y mismo cuerpo `{"code":"SESION_NO_VALIDA","message":"Sesión no válida"}`.
-  - `cookie-parser` se monta antes del middleware. Se calcula SHA-256 del token, se busca la sesión vigente y después se consulta el usuario; son dos consultas por petición protegida, aceptables para el volumen del grupo. El rol se lee de la BD en cada petición.
-  - En el MVP no se actualiza `ultimoUso`; se añadirá cuando exista un caso concreto.
-  - Se adjunta a la petición solo `_id`, `rol` y `sesionId`; no el documento Mongoose del usuario.
-- **Logout y fallo de BD:** si la revocación en `sesiones` falla, el logout responde `200`, borra la cookie y deja constancia del error; la sesión permanece vigente en el servidor hasta que caduque (24 h). Quien conserve el token podría seguir autenticándose hasta entonces. Se acepta en el MVP y se revisaría si aparece un caso que exija revocación inmediata.
-- **Pendiente de privacidad:** actualizar la política para indicar que se guardan IP y user agent en sesiones y definir su plazo de conservación.
-- Next: domain models and endpoints, API integration in the web app, automated tests.
+En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.yml) instala desde el lockfile en una máquina Linux limpia, comprueba formato, linter y tipos de la API, compila las dos aplicaciones y ejecuta `npm test` contra `mongo-pruebas`. No necesita secretos y no despliega nada.
 
-## API error codes (reclamo de invitación)
+## Decisiones de arquitectura
 
-| Código | HTTP | ¿Reintentar? | Significado |
-| --- | ---: | --- | --- |
-| `CONFLICTO_RECLAMO` | 409 | Sí | La transacción perdió una carrera por la invitación/cuenta (caso reintentable). El cliente reintenta con la misma invitación. |
-| `CORREO_DUPLICADO` | 409 | Sí | E11000 en `usuarios.email` (dos transacciones intentaron crear la misma cuenta). Mismo tratamiento para el cliente (reintentar), código distinto para logs/tests. |
+- [ADR 0001: monolito modular en vez de microservicios](docs/adr/0001-monolito-modular.md). Las fronteras entre módulos se aplican de forma gradual: las rutas actuales siguen en `app.ts`.
+- [ADR 0002: entornos separados y configuración fuera del código](docs/adr/0002-entornos-y-portabilidad.md).
+- [ADR 0003: estructura modular de la API](docs/adr/0003-estructura-de-modulos.md). El código nuevo nace en su módulo; el anterior se mueve cuando haya que modificarlo a fondo.
+- [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-38). Describe el diseño, que va más allá de lo implementado.
+- [Referencia de la API](docs/api.md), con las sesiones y los códigos de error.
 
-Nota: un E11000 de otro índice (p. ej. `tutores.usuarioId`) **no** se mapea a 409: se devuelve `500` (`ERROR_INTERNO`) para no ocultar un hueco de lógica. Se distingue por `err.keyPattern` (objeto del driver), no por el texto del mensaje.
+## Hoja de ruta
 
-## Contrato: `POST /api/auth/login`
+Trabajo previsto, en orden. Nada de esto está implementado salvo lo indicado arriba, y no hay fechas.
 
-**Entrada:** JSON con `email` (formato válido) y `password` (8 a 128 caracteres). Validación con zod antes de tocar la base de datos.
-
-**Éxito (200):** datos mínimos `_id`, `email` y `rol`. Cookie `httpOnly`, `Secure`, `SameSite=Strict`, caducidad de 24 horas, sin renovación. Nunca se devuelven el token en el cuerpo ni el `passwordHash`.
-
-**Errores:**
-
-| Situación | Código | HTTP | Mensaje |
-|---|---|---|---|
-| Entrada no válida | `DATOS_INVALIDOS` | 400 | Datos de entrada no válidos |
-| Credenciales incorrectas o cuenta inexistente | `CREDENCIALES_NO_VALIDAS` | 401 | Correo o contraseña incorrectos |
-| Contraseña correcta, cuenta desactivada | `CUENTA_DESACTIVADA` | 403 | Tu cuenta está desactivada; contacta con la asociación |
-
-**Orden de comprobación:** 1) validar entrada; 2) buscar cuenta; 3) verificar contraseña (con argon2 también si la cuenta no existe); 4) si la contraseña es correcta, comprobar `activo`. Nunca se revela el estado de la cuenta a quien no acierta la contraseña.
-
-**Logout:** `POST /api/auth/logout` borra la cookie. El marcado de `revocadaEn` en BD queda pendiente de implementar junto con la autenticación de rutas protegidas.
-
-**Limitación conocida:** el tiempo de respuesta difiere ligeramente según exista la cuenta, aunque ambos casos ejecutan argon2. Aceptada, igual que en el reclamo.
-
-**Nota de desarrollo (cookie `Secure`):** `Secure` hace que la cookie solo viaje por HTTPS; en `http://localhost` muchos navegadores no la guardarán. En desarrollo (`NODE_ENV !== "production"`) la cookie se emite sin `Secure` para poder probar en local; en producción `Secure` es obligatorio. Esto queda condicionado por entorno, no hardcodeado.
+1. Crear el primer administrador y entrar en la aplicación desde la web.
+2. Socios y secciones.
+3. Invitar a las familias.
+4. Actividades y calendario.
+5. Inscripciones y asistencia.
+6. Preparación para datos reales: límite de intentos en el login, verificación del correo, privacidad y despliegue.
+7. Pedidos, cuotas y rondas (fuera de la primera versión).

@@ -20,7 +20,7 @@ Las pruebas borran datos. `NODE_ENV` tenía `development` por defecto: un servid
    | `test` | termina en `_pruebas` o `_pruebas_rs` |
    | `production` | tiene nombre y no termina en ninguno de los anteriores |
 
-4. La regla vive en un solo sitio, [entornos.ts](../../apps/api/src/config/entornos.ts), y la usan la API y la guarda de las pruebas.
+4. La regla vive en un solo sitio, [entornos.ts](../../apps/api/src/compartido/config/entornos.ts), y la usan la API y la guarda de las pruebas.
 5. Cada máquina se prepara con lo que está en el repositorio: versiones en `package.json`, dependencias en el lockfile y MongoDB local en `docker-compose.yml`. Nada depende de rutas ni de servicios instalados a mano.
 
 ## Alternativas descartadas

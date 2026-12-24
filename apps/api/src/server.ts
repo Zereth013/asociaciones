@@ -1,8 +1,8 @@
 import express from "express";
 import { app } from "./app.js";
-import { env } from "./config/env.js";
-import { connectDb } from "./db.js";
-import { ErrorIndices } from "./indices.js";
+import { env } from "./compartido/config/env.js";
+import { connectDb } from "./compartido/db/db.js";
+import { ErrorIndices } from "./compartido/db/indices.js";
 import { inicializarModelos } from "./models/index.js";
 import { inicializarLogin } from "./servicios/login.js";
 

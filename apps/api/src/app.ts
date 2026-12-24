@@ -2,14 +2,15 @@ import { createHash } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
 import { SESION_COOKIE } from "./config/cookies.js";
-import { env } from "./config/env.js";
+import { env } from "./compartido/config/env.js";
 import { requiereRol } from "./middleware/requiereRol.js";
 import { requiereSesion } from "./middleware/requiereSesion.js";
 import { Sesion } from "./models/sesiones.js";
 import { actualizarSeccion } from "./servicios/actualizarSeccion.js";
 import { borrarSeccion } from "./servicios/borrarSeccion.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
-import { AppError, reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
+import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
+import { manejadorErrores, rutaNoEncontrada } from "./compartido/http/index.js";
 
 export const app = express();
 
@@ -76,38 +77,20 @@ app.post("/api/invitaciones/reclamar", async (req, res) => {
     return;
   }
 
-  try {
-    const resultado = await reclamarInvitacion(req.body);
-    res.json(resultado);
-  } catch (err) {
-    if (err instanceof AppError) {
-      res.status(err.httpStatus).json({ code: err.code, message: err.message });
-      return;
-    }
-    console.error("Error al reclamar invitación:", err);
-    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
-  }
+  const resultado = await reclamarInvitacion(req.body);
+  res.json(resultado);
 });
 
 app.post("/api/auth/login", async (req, res) => {
-  try {
-    const resultado = await login(req.body, {
-      ip: req.ip ?? req.socket.remoteAddress ?? null,
-      userAgent: req.get("user-agent") ?? null,
-    });
-    res.cookie(SESION_COOKIE, resultado.tokenSesion, {
-      ...opcionesCookieSesion(),
-      maxAge: DURACION_SESION_MS,
-    });
-    res.status(200).json({ usuario: resultado.usuario });
-  } catch (err) {
-    if (err instanceof AppError) {
-      res.status(err.httpStatus).json({ code: err.code, message: err.message });
-      return;
-    }
-    console.error("Error en login:", err);
-    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
-  }
+  const resultado = await login(req.body, {
+    ip: req.ip ?? req.socket.remoteAddress ?? null,
+    userAgent: req.get("user-agent") ?? null,
+  });
+  res.cookie(SESION_COOKIE, resultado.tokenSesion, {
+    ...opcionesCookieSesion(),
+    maxAge: DURACION_SESION_MS,
+  });
+  res.status(200).json({ usuario: resultado.usuario });
 });
 
 app.post("/api/auth/logout", async (req, res) => {
@@ -131,31 +114,17 @@ app.post("/api/auth/logout", async (req, res) => {
 });
 
 app.delete("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
-  try {
-    const id = req.params.id;
-    await borrarSeccion(Array.isArray(id) ? (id[0] ?? "") : id);
-    res.status(200).end();
-  } catch (err) {
-    if (err instanceof AppError) {
-      res.status(err.httpStatus).json({ code: err.code, message: err.message });
-      return;
-    }
-    console.error("Error borrando sección:", err);
-    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
-  }
+  const id = req.params.id;
+  await borrarSeccion(Array.isArray(id) ? (id[0] ?? "") : id);
+  res.status(200).end();
 });
 
 app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
-  try {
-    const id = req.params.id;
-    const seccion = await actualizarSeccion(Array.isArray(id) ? (id[0] ?? "") : id, req.body);
-    res.status(200).json(seccion);
-  } catch (err) {
-    if (err instanceof AppError) {
-      res.status(err.httpStatus).json({ code: err.code, message: err.message });
-      return;
-    }
-    console.error("Error actualizando sección:", err);
-    res.status(500).json({ code: "ERROR_INTERNO", message: "Error interno" });
-  }
+  const id = req.params.id;
+  const seccion = await actualizarSeccion(Array.isArray(id) ? (id[0] ?? "") : id, req.body);
+  res.status(200).json(seccion);
 });
+
+// Siempre al final: Express recorre las rutas en el orden en que se registran.
+app.use(rutaNoEncontrada);
+app.use(manejadorErrores);

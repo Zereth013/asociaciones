@@ -12,7 +12,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
-- No hay ninguna ruta ni script para crear el primer administrador, otros usuarios o invitaciones. En una instalación nueva no existe ninguna cuenta con la que entrar.
+- Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
 - La web no llama a la API y su botón «Acceder» no hace nada.
 - No hay despliegue preparado.
 
@@ -110,6 +110,14 @@ npm start --workspace apps/web
 ```
 
 La API escucha en `http://localhost:3000` y escribe `API preparada` cuando está lista. La web está en `http://localhost:4200`, y su servidor de desarrollo reenvía `/api` a la API. Para comprobar ambas, abre `http://localhost:4200/api/health`: debe devolver `{"status":"ok"}`.
+
+En una instalación nueva no existe ninguna cuenta. Para crear un administrador:
+
+```bash
+npm run crear-admin --workspace apps/api -- correo@ejemplo.com
+```
+
+La contraseña se genera al azar y se muestra una sola vez. Si el correo ya tiene cuenta, el comando falla y no la modifica.
 
 ### Configuración
 

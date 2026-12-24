@@ -11,6 +11,8 @@ import { borrarSeccion } from "./servicios/borrarSeccion.js";
 import { DURACION_SESION_MS, login } from "./servicios/login.js";
 import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 import { manejadorErrores, rutaNoEncontrada } from "./compartido/http/index.js";
+import { Usuario } from "./models/usuario.js";
+import { AppError } from "./compartido/errores/index.js";
 
 export const app = express();
 
@@ -91,6 +93,16 @@ app.post("/api/auth/login", async (req, res) => {
     maxAge: DURACION_SESION_MS,
   });
   res.status(200).json({ usuario: resultado.usuario });
+});
+
+app.get("/api/auth/sesion", requiereSesion, async (req, res) => {
+  const id = req.autenticacion?._id;
+  const usuario = await Usuario.findById(id);
+  if (!usuario) {
+    throw new AppError("SESION_NO_VALIDA", 401, "Sesión no válida");
+  } else {
+    res.status(200).json({ usuario: { _id: usuario._id, email: usuario.email, rol: usuario.rol } });
+  }
 });
 
 app.post("/api/auth/logout", async (req, res) => {

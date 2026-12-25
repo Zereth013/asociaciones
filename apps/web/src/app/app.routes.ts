@@ -12,4 +12,9 @@ export const routes: Routes = [
     canActivate: [sesionGuard],
     loadComponent: () => import("./features/inicio/inicio-page/inicio-page").then((m) => m.InicioPage),
   },
+  {
+    path: "asociados",
+    canActivate: [sesionGuard],
+    loadComponent: () => import("./features/asociados/asociados-page/asociados-page").then((m) => m.AsociadosPage),
+  },
 ];

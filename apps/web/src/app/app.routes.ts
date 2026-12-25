@@ -1,4 +1,5 @@
 import { Routes } from "@angular/router";
+import { sesionGuard } from "./core/sesion/sesion-guard";
 
 export const routes: Routes = [
   { path: "", redirectTo: "acceso", pathMatch: "full" },
@@ -8,6 +9,7 @@ export const routes: Routes = [
   },
   {
     path: "inicio",
+    canActivate: [sesionGuard],
     loadComponent: () => import("./features/inicio/inicio-page/inicio-page").then((m) => m.InicioPage),
   },
 ];

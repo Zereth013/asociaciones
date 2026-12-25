@@ -27,6 +27,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/auth/login`            | Abre una sesión en el servidor, identificada con una cookie `HttpOnly` |
 | `POST /api/auth/logout`           | Revoca la sesión y borra la cookie                                     |
 | `GET /api/auth/sesion`            | Devuelve el usuario de la sesión actual                                |
+| `GET /api/socios`                 | Lista los asociados, sin las bajas (solo admin)                        |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
 
@@ -123,6 +124,14 @@ npm run crear-admin --workspace apps/api -- correo@ejemplo.com
 
 La contraseña se genera al azar y se muestra una sola vez. Si el correo ya tiene cuenta, el comando falla y no la modifica.
 
+Para llenar la base de desarrollo con secciones y asociados inventados:
+
+```bash
+npm run datos-ejemplo --workspace apps/api
+```
+
+No borra nada: si ya hay secciones o asociados, se niega.
+
 ### Configuración
 
 La API lee variables de entorno. En desarrollo salen de `apps/api/.env`, que no se sube a git.
@@ -184,7 +193,8 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 - [ADR 0001: monolito modular en vez de microservicios](docs/adr/0001-monolito-modular.md). Las fronteras entre módulos se aplican de forma gradual: las rutas actuales siguen en `app.ts`.
 - [ADR 0002: entornos separados y configuración fuera del código](docs/adr/0002-entornos-y-portabilidad.md).
 - [ADR 0003: estructura modular de la API](docs/adr/0003-estructura-de-modulos.md). El código nuevo nace en su módulo; el anterior se mueve cuando haya que modificarlo a fondo.
-- [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-38). Describe el diseño, que va más allá de lo implementado.
+- [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-47). Describe el diseño, que va más allá de lo implementado.
+- [Módulo de asociados](docs/asociados.md): comportamiento y permisos acordados, sin implementar.
 - [Referencia de la API](docs/api.md), con las sesiones y los códigos de error.
 
 ## Hoja de ruta

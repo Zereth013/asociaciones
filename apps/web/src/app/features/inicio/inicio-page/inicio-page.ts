@@ -1,7 +1,8 @@
 import { Component, inject, signal } from "@angular/core";
 import { SesionService } from "../../../core/sesion/sesion";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 @Component({
+  imports: [RouterLink],
   selector: "app-inicio-page",
   templateUrl: "./inicio-page.html",
 })

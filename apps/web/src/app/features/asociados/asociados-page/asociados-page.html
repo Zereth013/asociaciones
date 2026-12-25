@@ -1,0 +1,25 @@
+<h1>Asociados</h1>
+
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+
+<table>
+  <thead>
+    <tr>
+      <th>Nombre</th>
+      <th>Función</th>
+      <th>Estado</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (asociado of asociados(); track asociado._id) {
+      <tr>
+        <td>{{ asociado.nombre }} {{ asociado.apellidos }}</td>
+        <td>{{ asociado.funcion }}</td>
+        <td>{{ asociado.estado }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
+<a routerLink="/inicio">Inicio</a>

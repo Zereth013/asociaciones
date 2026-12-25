@@ -10,6 +10,7 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/invitaciones/reclamar` | Público, con enlace de invitación | Vincula una cuenta de familia a un socio |
 | `POST /api/auth/login`            | Público                           | Abre una sesión                          |
 | `POST /api/auth/logout`           | Público                           | Cierra la sesión                         |
+| `GET /api/auth/sesion`            | Con sesión                        | Devuelve el usuario de la sesión actual  |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 

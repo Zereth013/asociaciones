@@ -6,14 +6,14 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 ## Estado actual
 
-**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web es solo una portada.
+**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web solo permite entrar, ver una página de inicio y salir.
 
 ### Limitaciones conocidas
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
-- La web no llama a la API y su botón «Acceder» no hace nada.
+- La web no tiene estilos y su página de inicio solo muestra el correo de quien ha entrado.
 - No hay despliegue preparado.
 
 ## Funcionalidad implementada
@@ -26,6 +26,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/invitaciones/reclamar` | Reclama una invitación y vincula una cuenta de familia a un socio      |
 | `POST /api/auth/login`            | Abre una sesión en el servidor, identificada con una cookie `HttpOnly` |
 | `POST /api/auth/logout`           | Revoca la sesión y borra la cookie                                     |
+| `GET /api/auth/sesion`            | Devuelve el usuario de la sesión actual                                |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
 
@@ -42,7 +43,10 @@ Hay modelos de Mongoose para usuarios, tutores, socios, secciones, asignaciones 
 
 ### Web
 
-Aplicación Angular con una sola ruta, la portada, cargada de forma diferida.
+Aplicación Angular con dos páginas, cargadas de forma diferida:
+
+- `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
+- `/inicio`: muestra quién ha entrado y permite salir. Sin sesión, redirige a `/acceso`.
 
 ## Tecnologías
 
@@ -150,7 +154,7 @@ npm test
 `npm test` ejecuta las pruebas de la API y después las de la web.
 
 - **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), la edición y el borrado de secciones, y los índices al arrancar.
-- **Web:** pruebas unitarias del componente raíz y de la portada. No necesitan base de datos.
+- **Web:** pruebas unitarias del componente raíz, del error de credenciales y de la protección de la página de inicio. No necesitan base de datos.
 
 **Las pruebas de la API borran todos los datos de la base que usan.** Leen `apps/api/.env.pruebas`, que apunta a `mongo-pruebas` (puerto `27019`, datos en memoria), y se niegan a usar una base cuyo nombre no termine en `_pruebas` o `_pruebas_rs`. Las variables ya definidas en tu terminal tienen prioridad sobre ese archivo.
 

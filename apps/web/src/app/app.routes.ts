@@ -6,4 +6,8 @@ export const routes: Routes = [
     path: "acceso",
     loadComponent: () => import("./features/acceso/acceso-page/acceso-page").then((m) => m.AccesoPage),
   },
+  {
+    path: "inicio",
+    loadComponent: () => import("./features/inicio/inicio-page/inicio-page").then((m) => m.InicioPage),
+  },
 ];

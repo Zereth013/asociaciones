@@ -6,7 +6,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 ## Estado actual
 
-**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web solo permite entrar, ver una página de inicio y salir.
+**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web permite entrar, ver el listado de asociados y salir.
 
 ### Limitaciones conocidas
 
@@ -44,10 +44,11 @@ Hay modelos de Mongoose para usuarios, tutores, socios, secciones, asignaciones 
 
 ### Web
 
-Aplicación Angular con dos páginas, cargadas de forma diferida:
+Aplicación Angular con tres páginas, cargadas de forma diferida:
 
 - `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
 - `/inicio`: muestra quién ha entrado y permite salir. Sin sesión, redirige a `/acceso`.
+- `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
 
 ## Tecnologías
 
@@ -163,7 +164,7 @@ npm test
 `npm test` ejecuta las pruebas de la API y después las de la web.
 
 - **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), la edición y el borrado de secciones, y los índices al arrancar.
-- **Web:** pruebas unitarias del componente raíz, del error de credenciales y de la protección de la página de inicio. No necesitan base de datos.
+- **Web:** pruebas unitarias del componente raíz, del error de credenciales, de la protección de la página de inicio y del listado de asociados. No necesitan base de datos.
 
 **Las pruebas de la API borran todos los datos de la base que usan.** Leen `apps/api/.env.pruebas`, que apunta a `mongo-pruebas` (puerto `27019`, datos en memoria), y se niegan a usar una base cuyo nombre no termine en `_pruebas` o `_pruebas_rs`. Las variables ya definidas en tu terminal tienen prioridad sobre ese archivo.
 
@@ -194,7 +195,7 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 - [ADR 0002: entornos separados y configuración fuera del código](docs/adr/0002-entornos-y-portabilidad.md).
 - [ADR 0003: estructura modular de la API](docs/adr/0003-estructura-de-modulos.md). El código nuevo nace en su módulo; el anterior se mueve cuando haya que modificarlo a fondo.
 - [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-47). Describe el diseño, que va más allá de lo implementado.
-- [Módulo de asociados](docs/asociados.md): comportamiento y permisos acordados, sin implementar.
+- [Módulo de asociados](docs/asociados.md): comportamiento y permisos acordados, y qué hay implementado.
 - [Referencia de la API](docs/api.md), con las sesiones y los códigos de error.
 
 ## Hoja de ruta

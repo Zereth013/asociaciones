@@ -9,6 +9,7 @@
     <tr>
       <th>Nombre</th>
       <th>Función</th>
+      <th>Sección</th>
       <th>Estado</th>
     </tr>
   </thead>
@@ -17,6 +18,7 @@
       <tr>
         <td>{{ asociado.nombre }} {{ asociado.apellidos }}</td>
         <td>{{ asociado.funcion }}</td>
+        <td>{{ asociado.seccion ?? "Sin sección" }}</td>
         <td>{{ asociado.estado }}</td>
       </tr>
     }

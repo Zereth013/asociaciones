@@ -1,6 +1,6 @@
 # Web
 
-Aplicación Angular 22. De momento permite entrar, ver una página de inicio y salir.
+Aplicación Angular 22. De momento permite entrar, ver el listado de asociados y salir.
 
 La puesta en marcha, las pruebas y el estilo del código están en el [README principal](../../README.md).
 

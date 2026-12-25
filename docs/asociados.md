@@ -1,6 +1,6 @@
 # Módulo de asociados: comportamiento y permisos
 
-**Estado:** requisitos acordados el 25/12/2026. Nada de este documento está implementado.
+**Estado:** requisitos acordados el 25/12/2026. Solo está implementado un listado básico para administradores, sin búsqueda ni filtros.
 
 Describe qué debe hacer el módulo y quién ve qué. Los campos y las colecciones están en el [modelo de datos](modelo/README.md). En pantalla se dice «asociado»; en el código y en la base, `socio`.
 

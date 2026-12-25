@@ -3,7 +3,8 @@
 @if (error()) {
   <p role="alert">{{ error() }}</p>
 }
-
+<label for="busqueda">Buscar por nombre</label>
+<input id="busqueda" type="search" #campo (input)="busqueda.set(campo.value)" />
 <table>
   <thead>
     <tr>
@@ -14,7 +15,7 @@
     </tr>
   </thead>
   <tbody>
-    @for (asociado of asociados(); track asociado._id) {
+    @for (asociado of filtrados(); track asociado._id) {
       <tr>
         <td>{{ asociado.nombre }} {{ asociado.apellidos }}</td>
         <td>{{ asociado.funcion }}</td>

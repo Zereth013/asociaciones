@@ -34,6 +34,34 @@ describe("AsociadosPage", () => {
     expect(textos("th")).toEqual(["Nombre", "Función", "Sección", "Estado"]);
   });
 
+  it("busca por nombre y apellidos, sin distinguir tildes ni mayúsculas", async () => {
+    const { pagina, peticion } = abrir();
+    const comunes = { funcion: "educando", seccion: "Manada", estado: "activo" };
+    peticion.flush({
+      socios: [
+        { _id: "1", nombre: "Lía", apellidos: "Arce", ...comunes },
+        { _id: "2", nombre: "Bruno", apellidos: "Prado", ...comunes },
+      ],
+    });
+    const nombres = () => [...pagina.querySelectorAll("td:first-child")].map((e) => e.textContent.trim());
+    await vi.waitFor(() => {
+      expect(nombres()).toEqual(["Lía Arce", "Bruno Prado"]);
+    });
+
+    const buscador = pagina.querySelector<HTMLInputElement>("input[type=search]");
+    async function buscar(texto: string, esperados: string[]) {
+      if (!buscador) throw new Error("Falta el buscador");
+      buscador.value = texto;
+      buscador.dispatchEvent(new Event("input"));
+      await vi.waitFor(() => {
+        expect(nombres()).toEqual(esperados);
+      });
+    }
+    await buscar("LIA", ["Lía Arce"]);
+    await buscar("prado", ["Bruno Prado"]);
+    await buscar("", ["Lía Arce", "Bruno Prado"]);
+  });
+
   it("avisa si la lista no se puede cargar", async () => {
     const { pagina, peticion } = abrir();
     peticion.flush(null, { status: 500, statusText: "Internal Server Error" });

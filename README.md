@@ -48,7 +48,7 @@ Aplicación Angular con tres páginas, cargadas de forma diferida:
 
 - `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
 - `/inicio`: muestra quién ha entrado y permite salir. Sin sesión, redirige a `/acceso`.
-- `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
+- `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, y un buscador por nombre. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
 
 ## Tecnologías
 

@@ -4,5 +4,5 @@
     "rootDir": "..",
     "noEmit": true
   },
-  "include": ["prueba-*.ts", "_*.ts"]
+  "include": ["datos-ejemplo.ts", "prueba-*.ts", "_*.ts"]
 }

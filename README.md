@@ -27,6 +27,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/auth/login`            | Abre una sesión en el servidor, identificada con una cookie `HttpOnly` |
 | `POST /api/auth/logout`           | Revoca la sesión y borra la cookie                                     |
 | `GET /api/auth/sesion`            | Devuelve el usuario de la sesión actual                                |
+| `GET /api/socios`                 | Lista los asociados, sin las bajas (solo admin)                        |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
 
@@ -122,6 +123,14 @@ npm run crear-admin --workspace apps/api -- correo@ejemplo.com
 ```
 
 La contraseña se genera al azar y se muestra una sola vez. Si el correo ya tiene cuenta, el comando falla y no la modifica.
+
+Para llenar la base de desarrollo con secciones y asociados inventados:
+
+```bash
+npm run datos-ejemplo --workspace apps/api
+```
+
+No borra nada: si ya hay secciones o asociados, se niega.
 
 ### Configuración
 

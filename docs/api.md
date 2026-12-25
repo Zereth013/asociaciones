@@ -11,10 +11,11 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/auth/login`            | Público                           | Abre una sesión                          |
 | `POST /api/auth/logout`           | Público                           | Cierra la sesión                         |
 | `GET /api/auth/sesion`            | Con sesión                        | Devuelve el usuario de la sesión actual  |
+| `GET /api/socios`                 | Sesión de admin                   | Lista los asociados, sin las bajas       |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 
-No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni actividades, ni para listarlos.
+No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni actividades. Solo se pueden listar los socios.
 
 ## Generalidades
 

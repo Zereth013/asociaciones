@@ -10,7 +10,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "db:indices": "tsx --env-file=.env src/herramientas/indices.ts",
-    "crear-admin": "tsx --env-file=.env src/herramientas/crear-admin.ts"
+    "crear-admin": "tsx --env-file=.env src/herramientas/crear-admin.ts",
+    "datos-ejemplo": "tsx --env-file=.env scripts/datos-ejemplo.ts"
   },
   "keywords": [],
   "author": "",

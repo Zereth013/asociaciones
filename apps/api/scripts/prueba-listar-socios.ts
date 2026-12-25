@@ -5,6 +5,8 @@ import argon2 from "argon2";
 import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { app } from "../src/app.js";
 import { SESION_COOKIE } from "../src/config/cookies.js";
+import { AsignacionSeccion } from "../src/models/asignacionSeccion.js";
+import { Seccion } from "../src/models/seccion.js";
 import { Socio } from "../src/models/socio.js";
 import { type Rol, Usuario } from "../src/models/usuario.js";
 
@@ -22,11 +24,21 @@ after(async () => {
 });
 
 const nacimiento = new Date("2015-05-01");
-await Socio.create([
+const [zoe, leo] = await Socio.create([
   { nombre: "Zoe", apellidos: "Prado", estado: "activo", fechaNacimiento: nacimiento },
   { nombre: "Leo", apellidos: "Arce", estado: "prueba" },
   { nombre: "Ana", apellidos: "Prado", estado: "activo", funcion: "scouter" },
   { nombre: "Max", apellidos: "Baja", estado: "baja" },
+]);
+const [castores, manada] = await Seccion.create([
+  { nombre: "Castores", orden: 1 },
+  { nombre: "Manada", orden: 2 },
+]);
+// Zoe ha cambiado de sección: solo cuenta la asignación abierta. Ana no tiene ninguna.
+await AsignacionSeccion.create([
+  { socioId: zoe._id, seccionId: castores._id, fechaInicio: new Date("2025-09-01"), fechaFin: new Date("2026-09-01") },
+  { socioId: zoe._id, seccionId: manada._id, fechaInicio: new Date("2026-09-01") },
+  { socioId: leo._id, seccionId: castores._id, fechaInicio: new Date("2026-09-01") },
 ]);
 
 async function entrarComo(rol: Rol): Promise<string> {
@@ -43,7 +55,7 @@ async function entrarComo(rol: Rol): Promise<string> {
   return cookie.split(";")[0];
 }
 
-test("un administrador ve a los asociados ordenados, sin las bajas y sin datos de más", async () => {
+test("un administrador ve a los asociados ordenados, con su sección actual, sin las bajas y sin datos de más", async () => {
   const respuesta = await fetch(`${url}/socios`, { headers: { cookie: await entrarComo("admin") } });
 
   assert.equal(respuesta.status, 200);
@@ -55,9 +67,9 @@ test("un administrador ve a los asociados ordenados, sin las bajas y sin datos d
       return datos;
     }),
     [
-      { nombre: "Leo", apellidos: "Arce", estado: "prueba", funcion: "educando" },
-      { nombre: "Ana", apellidos: "Prado", estado: "activo", funcion: "scouter" },
-      { nombre: "Zoe", apellidos: "Prado", estado: "activo", funcion: "educando" },
+      { nombre: "Leo", apellidos: "Arce", estado: "prueba", funcion: "educando", seccion: "Castores" },
+      { nombre: "Ana", apellidos: "Prado", estado: "activo", funcion: "scouter", seccion: null },
+      { nombre: "Zoe", apellidos: "Prado", estado: "activo", funcion: "educando", seccion: "Manada" },
     ],
   );
 });

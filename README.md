@@ -6,14 +6,14 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 ## Estado actual
 
-**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web es solo una portada.
+**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web solo tiene una página de acceso, todavía sin formulario.
 
 ### Limitaciones conocidas
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
-- La web no llama a la API y su botón «Acceder» no hace nada.
+- La web todavía no llama a la API: la página de acceso no permite entrar.
 - No hay despliegue preparado.
 
 ## Funcionalidad implementada
@@ -42,7 +42,7 @@ Hay modelos de Mongoose para usuarios, tutores, socios, secciones, asignaciones 
 
 ### Web
 
-Aplicación Angular con una sola ruta, la portada, cargada de forma diferida.
+Aplicación Angular con una sola página, `/acceso`, cargada de forma diferida. La raíz redirige a ella.
 
 ## Tecnologías
 
@@ -150,7 +150,7 @@ npm test
 `npm test` ejecuta las pruebas de la API y después las de la web.
 
 - **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), la edición y el borrado de secciones, y los índices al arrancar.
-- **Web:** pruebas unitarias del componente raíz y de la portada. No necesitan base de datos.
+- **Web:** pruebas unitarias del componente raíz y de la redirección a la página de acceso. No necesitan base de datos.
 
 **Las pruebas de la API borran todos los datos de la base que usan.** Leen `apps/api/.env.pruebas`, que apunta a `mongo-pruebas` (puerto `27019`, datos en memoria), y se niegan a usar una base cuyo nombre no termine en `_pruebas` o `_pruebas_rs`. Las variables ya definidas en tu terminal tienen prioridad sobre ese archivo.
 

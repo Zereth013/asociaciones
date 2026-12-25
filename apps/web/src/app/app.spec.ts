@@ -24,11 +24,12 @@ describe("App", () => {
     expect(fixture.debugElement.query(By.directive(RouterOutlet))).not.toBeNull();
   });
 
-  it("should show the landing page on the root route", async () => {
+  it("should redirect the root route to the access page", async () => {
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl("/");
     await fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe("/acceso");
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector("app-landing-page")).not.toBeNull();
+    expect(compiled.querySelector("app-acceso-page")).not.toBeNull();
   });
 });

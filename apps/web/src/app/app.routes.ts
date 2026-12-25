@@ -1,8 +1,9 @@
 import { Routes } from "@angular/router";
 
 export const routes: Routes = [
+  { path: "", redirectTo: "acceso", pathMatch: "full" },
   {
-    path: "",
-    loadComponent: () => import("./features/landing/landing-page/landing-page").then((m) => m.LandingPage),
+    path: "acceso",
+    loadComponent: () => import("./features/acceso/acceso-page/acceso-page").then((m) => m.AccesoPage),
   },
 ];

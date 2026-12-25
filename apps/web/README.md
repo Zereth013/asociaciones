@@ -1,6 +1,6 @@
 # Web
 
-Aplicación Angular 22. De momento es una única portada y no llama a la API.
+Aplicación Angular 22. De momento solo tiene la página de acceso, sin formulario, y no llama a la API.
 
 La puesta en marcha, las pruebas y el estilo del código están en el [README principal](../../README.md).
 

@@ -1,10 +1,22 @@
-import { Component, inject } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { SesionService } from "../../../core/sesion/sesion";
-
+import { Router } from "@angular/router";
 @Component({
   selector: "app-inicio-page",
   templateUrl: "./inicio-page.html",
 })
 export class InicioPage {
-  readonly usuario = inject(SesionService).usuario;
+  private readonly sesion = inject(SesionService);
+  private readonly router = inject(Router);
+  readonly usuario = this.sesion.usuario;
+  readonly error = signal<string | null>(null);
+
+  async salir() {
+    try {
+      await this.sesion.salir();
+      await this.router.navigateByUrl("acceso");
+    } catch {
+      this.error.set("No se ha podido cerrar la sesión. Inténtalo de nuevo.");
+    }
+  }
 }

@@ -1,7 +1,9 @@
 import { Component, inject, OnInit, signal } from "@angular/core";
+import { RouterLink } from "@angular/router";
 import { Asociado, AsociadosService } from "../asociados";
 
 @Component({
+  imports: [RouterLink],
   selector: "app-asociados-page",
   templateUrl: "./asociados-page.html",
 })

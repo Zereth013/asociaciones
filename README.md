@@ -184,7 +184,8 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 - [ADR 0001: monolito modular en vez de microservicios](docs/adr/0001-monolito-modular.md). Las fronteras entre módulos se aplican de forma gradual: las rutas actuales siguen en `app.ts`.
 - [ADR 0002: entornos separados y configuración fuera del código](docs/adr/0002-entornos-y-portabilidad.md).
 - [ADR 0003: estructura modular de la API](docs/adr/0003-estructura-de-modulos.md). El código nuevo nace en su módulo; el anterior se mueve cuando haya que modificarlo a fondo.
-- [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-38). Describe el diseño, que va más allá de lo implementado.
+- [Modelo de datos y decisiones numeradas](docs/modelo/README.md) (D-01 a D-47). Describe el diseño, que va más allá de lo implementado.
+- [Módulo de asociados](docs/asociados.md): comportamiento y permisos acordados, sin implementar.
 - [Referencia de la API](docs/api.md), con las sesiones y los códigos de error.
 
 ## Hoja de ruta

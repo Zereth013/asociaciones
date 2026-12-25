@@ -1,9 +1,9 @@
 # Modelo de datos: Plataforma de gestión de asociaciones
 
-**Estado:** borrador de diseño, cerrado a 16/12/2026 y actualizado a 18/12/2026
+**Estado:** borrador de diseño, cerrado a 16/12/2026 y actualizado a 25/12/2026
 **Ámbito:** MVP con el caso inicial del Grupo Scout 291 "Alfa Centauro", diseñado para poder adaptarse a otras asociaciones (clubes deportivos, por ejemplo).
 
-Este documento describe el diseño, no el código. El esquema de Mongoose se escribe a partir de aquí.
+Este documento describe el diseño, no el código. El esquema de Mongoose se escribe a partir de aquí. Los cambios del módulo de asociados (D-39 a D-47) todavía no están en el código; su comportamiento y sus permisos se detallan en [Módulo de asociados](../asociados.md).
 
 ---
 
@@ -13,7 +13,7 @@ Este documento describe el diseño, no el código. El esquema de Mongoose se esc
 - **Identidad separada del perfil.** El correo y las credenciales viven solo en `usuarios`. Los perfiles (`tutores`, `socios`) referencian al usuario por `_id`.
 - **Historial por periodos.** La pertenencia a una sección es un periodo con inicio y fin. No existe un campo "sección actual".
 - **Auditoría inmutable.** Los eventos de `auditoria_seccion` solo se insertan. Un error se corrige con un evento nuevo, nunca editando el antiguo.
-- **Datos mínimos.** Solo se guarda lo necesario para gestionar la asociación. Los datos de salud quedan fuera del MVP.
+- **Datos mínimos.** Solo se guarda lo necesario para gestionar la asociación. Los datos de salud y los bancarios van en colecciones aparte, con permisos propios.
 
 ---
 
@@ -22,8 +22,8 @@ Este documento describe el diseño, no el código. El esquema de Mongoose se esc
 | Rol | Puede | No puede |
 |---|---|---|
 | **Admin** | Crear usuarios e invitaciones, asignar roles, gestionar secciones, mover socios (individual o en lote), crear y modificar actividades de cualquier sección, revocar el acceso de un tutor. | — |
-| **Responsable** | Ver todas las secciones. Crear y modificar actividades de sus secciones asignadas. Gestionar pedidos. | Crear o modificar usuarios, dar roles, mover socios. |
-| **Familia (tutor)** | Ver calendario y actividades, inscribir a sus socios, hacer pedidos, consultar información del grupo. | Gestionar datos que no sean de sus socios. |
+| **Responsable** (scouter) | Ver todas las secciones. Ver la ficha de los educandos de su sección y la salud de todos los socios. Ver y modificar su propia ficha. Crear y modificar actividades de sus secciones asignadas. Gestionar pedidos. | Crear o modificar usuarios, dar roles, mover socios. Modificar fichas de educandos o datos de salud. Ver fichas de otras secciones (salvo la salud) o datos bancarios. |
+| **Familia (tutor)** | Ver calendario y actividades, inscribir a sus socios, hacer pedidos, consultar información del grupo y la ficha de sus socios. | Ver datos que no sean de sus socios. Modificar la ficha: pide los cambios al admin. |
 | **Socio mayor de edad** | Mismos permisos que familia, sobre sus propios datos. Los tutores siguen viendo la cuota y los pagos. | Ver datos de otros socios. |
 
 **Regla de cuentas:** un usuario tiene un solo rol. Un tutor que también es responsable tiene dos cuentas separadas.
@@ -58,11 +58,14 @@ Perfil de un adulto responsable de uno o más socios.
 | Campo | Tipo | Notas |
 |---|---|---|
 | `_id` | ObjectId | |
-| `usuarioId` | ObjectId → usuarios | |
+| `usuarioId` | ObjectId → usuarios \| null | `null` mientras no tenga cuenta (D-41). |
 | `nombre`, `apellidos`, `telefono` | string | |
-| `dni` | string | **Por revisar** (ver sección 6). |
+| `email` | string \| null | Correo de contacto. No sirve para entrar: el de la cuenta está en `usuarios`. |
+| `dni` | string \| null | Necesario si es titular de una cuenta bancaria. |
 | `direccion` | objeto | **Por revisar.** |
 | `createdAt`, `updatedAt` | date | |
+
+**Índice:** único sobre `usuarioId`, solo cuando tiene valor. El actual no admite varios tutores sin cuenta.
 
 La relación tutor-socio **no** se guarda aquí. Vive en `socios.tutores`.
 
@@ -76,16 +79,26 @@ Miembros de la asociación, sean menores o mayores de edad.
 |---|---|---|
 | `_id` | ObjectId | |
 | `usuarioId` | ObjectId → usuarios \| null | Solo si tiene cuenta propia (mayores de edad). `null` en menores. |
-| `tutores` | ObjectId[] → tutores | **Fuente de verdad** de la relación tutor-socio. |
+| `funcion` | enum | `educando`, `scouter`. |
+| `tutores` | ObjectId[] → tutores | **Fuente de verdad** de la relación tutor-socio. Máximo dos, validado en el servicio. |
+| `cuentaBancariaId` | ObjectId → cuentas_bancarias \| null | Los hermanos pueden apuntar a la misma. |
 | `nombre` | string | |
-| `apellidos` | string | **Pendiente.** Su política de privacidad dice que no se guardan en el área privada. |
-| `fechaNacimiento` | date | **Pendiente.** Su política dice que no se guarda. Necesaria para avisar de cambios de edad. |
+| `apellidos` | string | Obligatorio (D-40). **Pendiente de la junta:** su política de privacidad dice que no se guardan en el área privada. |
+| `fechaNacimiento` | date \| null | **Pendiente de la junta:** su política dice que no se guarda. Necesaria para avisar de cambios de edad. |
+| `numeroAsde` | string \| null | Número en la federación. |
+| `dni` | string \| null | **Pendiente de la junta.** |
+| `email` | string \| null | Correo de contacto, no el de la cuenta. |
+| `telefonos` | string[] | |
+| `direccion` | objeto \| null | Dirección, código postal y municipio. |
+| `tallaCamiseta` | string \| null | |
+| `bonoTransporte` | boolean \| null | Si tiene bono o no. `null` si aún no se ha preguntado. No se guarda el tipo ni el número. |
+| `observaciones` | string \| null | Texto libre. No debe contener datos de salud. |
 | `estado` | enum | `prueba`, `activo`, `baja`. |
-| `fechaAlta` | date | |
+| `fechaAlta` | date | Obligatoria. |
 | `fechaFinPrueba` | date \| null | |
 | `createdAt`, `updatedAt` | date | |
 
-**Fuera del modelo, a propósito:** `seccionActualId` (la sección vive en `asignaciones_seccion`), `fechaBaja` (la baja vive en `auditoria_seccion`), `datosAdicionales` (puerta de entrada de datos de salud).
+**Fuera del modelo, a propósito:** `seccionActualId` (la sección vive en `asignaciones_seccion`), `fechaBaja` (la baja vive en `auditoria_seccion`), `datosAdicionales` (puerta de entrada de datos de salud), la fecha de incorporación a la sección (es `fechaInicio` de la asignación abierta), y los datos de salud y bancarios (ver 3.11 y 3.12).
 
 ### 3.4 `secciones`
 
@@ -94,14 +107,14 @@ Miembros de la asociación, sean menores o mayores de edad.
 | `_id` | ObjectId | |
 | `nombre` | string | Por ejemplo: Manada, Sección Scout. |
 | `descripcion` | string | |
-| `responsableIds` | ObjectId[] → usuarios | **Fuente de verdad** de qué responsable gestiona qué sección. |
+| `responsableIds` | ObjectId[] → usuarios | Responsables de la sección. Por retirar: los permisos salen de la ficha del scouter (D-47). |
 | `activa` | boolean | |
 | `orden` | number | Para mostrarlas en orden. |
 | `createdAt`, `updatedAt` | date | |
 
 ### 3.5 `asignaciones_seccion`
 
-Periodo en el que un socio pertenece a una sección. Un socio puede tener varias asignaciones abiertas a la vez, en secciones distintas.
+Periodo en el que un socio pertenece a una sección. La estructura admite varias asignaciones abiertas a la vez, en secciones distintas, pero en este grupo el servicio permite solo una (D-39). El índice no impide dos abiertas en secciones distintas, así que el servicio debe evitarlo también con peticiones simultáneas.
 
 | Campo | Tipo | Notas |
 |---|---|---|
@@ -193,6 +206,36 @@ Pendiente: relación con la ronda (ver 3.10).
 
 **Pendiente de diseñar.** Periodo de referencia configurable (un curso scout, una temporada deportiva). Afecta a cuotas e inscripciones, no a la pertenencia a una sección.
 
+### 3.11 `datos_salud`
+
+**Propuesta, por revisar.** Un documento por socio, separado de la ficha para que una consulta normal de `socios` no los devuelva.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `_id` | ObjectId | |
+| `socioId` | ObjectId → socios | Único. |
+| `alergiasAlimentarias` | string \| null | |
+| `otrasAlergias` | string \| null | |
+| `informacionMedica` | string \| null | Solo lo relevante para atender al socio. |
+| `medicacion` | string \| null | La necesaria durante las actividades. |
+| `actualizadoPor` | ObjectId → usuarios | |
+| `createdAt`, `updatedAt` | date | `updatedAt` se muestra en la ficha, para saber si la información es reciente. |
+
+### 3.12 `cuentas_bancarias`
+
+**Propuesta, por revisar.** Pertenece al titular. Los socios apuntan a ella con `cuentaBancariaId`.
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `_id` | ObjectId | |
+| `titularTutorId` | ObjectId → tutores \| null | El caso normal. Su nombre y su DNI se leen de su ficha. |
+| `titularSocioId` | ObjectId → socios \| null | Un socio que es titular de su propia cuenta. |
+| `titularExterno` | objeto \| null | Nombre y DNI, si el titular no es tutor ni socio. |
+| `iban` | string | |
+| `createdAt`, `updatedAt` | date | |
+
+**Validación:** exactamente uno de los tres campos de titular (en el servicio).
+
 ---
 
 ## 4. Decisiones cerradas
@@ -205,16 +248,16 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-04 | La relación tutor-socio vive en `socios.tutores`. | El vínculo pertenece al socio. Una sola fuente de verdad. |
 | D-05 | La pertenencia a sección se modela como periodos, no como campo. | Permite historial y varias secciones a la vez. |
 | D-06 | Sin subidas automáticas de sección. El admin propone y confirma. | Un error automático en un grupo con menores es un problema real. |
-| D-07 | Un socio puede estar en varias secciones a la vez. | Caso de deportes y multi-unidad. El modelo no lo impide. |
+| D-07 | Un socio puede estar en varias secciones a la vez. **Limitada por D-39:** el modelo lo admite, pero este grupo no lo permite. | Caso de deportes y multi-unidad. El modelo no lo impide. |
 | D-08 | Lotes de movimientos: cada socio en su propia transacción. Los fallos se informan y el lote continúa. | Un error puntual no debe bloquear a los demás. |
 | D-09 | La auditoría registra un evento por movimiento. | Una sola consulta responde "qué le pasó a este socio". |
 | D-10 | El motivo va en la auditoría, no en la asignación. | La asignación describe la estancia. El motivo describe el hecho. |
 | D-11 | El motivo es un enum cerrado, sin texto libre. | Evita datos sensibles y facilita los informes. |
 | D-12 | Las bajas no llevan motivo. | Es un hecho administrativo. |
 | D-13 | El mes de prueba es un estado del socio. La asignación no se cierra al terminar la prueba. | La sección no cambia por el estado. |
-| D-14 | Las cuentas se crean desde el alta, incluso en prueba. | Algunos niños entran tarde en el curso. |
+| D-14 | Las cuentas se crean desde el alta, incluso en prueba. **Aplazada por D-41** hasta que exista el portal de familias. | Algunos niños entran tarde en el curso. |
 | D-15 | Las faltas se registran en `inscripciones`. Solo se muestran al admin, sin bloqueo automático. | Un bloqueo por faltas es una decisión humana. |
-| D-16 | Los datos médicos quedan fuera del MVP. | Son categoría especial de datos y de menores. Requieren un bloque de seguridad propio. |
+| D-16 | Los datos médicos quedan fuera del MVP. **Sustituida por D-43.** | Son categoría especial de datos y de menores. Requieren un bloque de seguridad propio. |
 | D-17 | Las acampadas se cobran por actividad, no por estado de socio. | Tienen pago propio. |
 | D-18 | La cuenta de socio se anonimiza solo a petición del interesado. | La anonimización no es automática: la pide quien tiene derecho sobre el dato. |
 | D-19 | Si la cuenta es tutor de un socio activo, no se anonimiza: solo cambia el rol a `familia` y se mantiene el correo. | La familia conserva la visibilidad mientras exista la relación. |
@@ -231,12 +274,21 @@ Pendiente: relación con la ronda (ver 3.10).
 | D-30 | Mensaje genérico para credenciales incorrectas. Estado de la cuenta solo a quien acierta la contraseña. | No revelar existencia/estado de la cuenta a quien no la prueba. |
 | D-31 | En un login correcto se crea un documento en `sesiones`, solo tras verificar la contraseña y que la cuenta esté activa, y antes de emitir la cookie. La cookie `sid` lleva un token aleatorio de 256 bits y la base guarda solo su SHA-256. Caduca a las 24 horas sin renovación. Detalle en [la API](../api.md#sesiones-d-29-d-31). | Las sesiones se pueden revocar y una copia de la base no contiene tokens válidos. |
 | D-32 | `requiereSesion` comprueba en cada petición que la sesión esté vigente y no revocada y que el usuario siga activo; el rol se lee de la base cada vez. Todos los fallos responden el mismo `401 SESION_NO_VALIDA`. No se actualiza `ultimoUso` en el MVP. Detalle en [la API](../api.md#requieresesion-d-32). | Desactivar una cuenta tiene efecto en la petición siguiente. Dos consultas por petición son aceptables para el volumen del grupo. |
-| D-33 | El control por sección de un responsable se resuelve en el servicio que gestiona el recurso, consultando `secciones.responsableIds` para el `seccionId` de ese recurso. `requiereRol` solo comprueba el rol global. | La sección depende de lo que se pide; un middleware global no puede saberlo y autorizaría de más. |
+| D-33 | **El origen de la sección lo sustituye D-47.** El control por sección de un responsable se resuelve en el servicio que gestiona el recurso, consultando `secciones.responsableIds` para el `seccionId` de ese recurso. `requiereRol` solo comprueba el rol global. | La sección depende de lo que se pide; un middleware global no puede saberlo y autorizaría de más. |
 | D-34 | Una sección puede desactivarse (`activa: false`) conservando sus responsables, para no perder el historial. El servicio que cree actividades (todavía no existe) deberá rechazarlas en secciones inactivas; el modelo no lo garantiza. | La baja de una sección es administrativa: se conserva quién la gestionaba sin borrar el vínculo. |
 | D-35 | El campo `orden` es único en la colección `secciones`, garantizado por índice único. Reordenar requiere un procedimiento en dos pasos o una transacción. | Evita órdenes duplicados; un intercambio directo chocaría con el índice mientras la otra sección sigue existiendo. |
 | D-36 | `DELETE /api/secciones/:id` solo borra secciones sin referencias. Cuentan como referencia: cualquier asignación de sección (abierta o cerrada), cualquier evento de `auditoria_seccion` que mencione la sección, y cualquier actividad asociada en cualquier estado, incluida cancelada. La comprobación y el borrado van en una misma transacción. Las secciones con historial se desactivan (`activa: false`), no se borran. Solo admin. | Comprobar fuera de la transacción deja huérfanos si entra un alta entre check y borrado; la historia y la auditoría son inmutables. |
 | D-37 | `edadMinima` y `edadMaxima` son informativos. El servicio no restringe inscripciones por edad hasta que la junta resuelva si se puede guardar `fechaNacimiento` y con qué base legal. | Depende de `fechaNacimiento`, pendiente de la junta. |
 | D-38 | Si una invitación tiene `emailDestino`, solo ese correo puede reclamarla (sin distinguir mayúsculas). Otro correo recibe `INVITACION_NO_VALIDA`, igual que un enlace caducado, y cuenta como intento fallido. Sin `emailDestino`, vale cualquier correo. | Un enlace reenviado o robado no debe servir a otra persona, ni confirmarle que es válido, ni dejarle probar correos sin límite. |
+| D-39 | En este grupo, cada socio pertenece a una sola sección a la vez y no hay socios sin sección, salvo las bajas. La regla está en el servicio, no en el esquema. Cambiar de sección cierra una asignación y abre otra en la misma transacción. | Así funciona el grupo, sin impedir que otra asociación permita varias. |
+| D-40 | El alta exige nombre, apellidos, fecha de alta y sección. El resto se completa después. | No bloquear el alta por datos que aún no se tienen. La sección se deduce de D-39. |
+| D-41 | Un tutor puede no tener cuenta. | De momento es un contacto administrativo; la cuenta llegará con el portal de familias. |
+| D-42 | Educandos y scouters son socios, distinguidos por `funcion`. La función no da permisos: los da el rol de la cuenta. | Un único listado, sin mezclar perfil y acceso. |
+| D-43 | Se guardan alergias, información médica relevante y medicación necesaria para las actividades, en una colección aparte. Las consultan el admin, todos los scouters y, cuando exista el portal, los tutores de cada socio. Solo el admin las modifica. | En las actividades, cualquier scouter puede tener que atender a un menor de otra sección. Son categoría especial de datos y piden permisos propios. |
+| D-44 | Los datos bancarios pertenecen al titular y van en una colección aparte. Solo los ven y modifican los administradores. | Se comparten entre hermanos sin repetirlos, y ver una ficha no implica ver la cuenta. |
+| D-45 | Un scouter ve las fichas de los educandos de su sección, sin modificarlas. Del resto de socios ve nombre, función, sección y salud (D-43). Modifica su propia ficha, salvo función, sección, salud y datos bancarios. Las altas, las bajas y los cambios de sección son del admin. | Mínimo acceso a datos de menores, y cada scouter mantiene al día sus propios datos. |
+| D-46 | El tutor consulta, pero no modifica: pide los cambios al admin. | Un único responsable de que los datos sean correctos. |
+| D-47 | La sección de un scouter sale de la asignación abierta de su ficha, vinculada a su cuenta con `socios.usuarioId`. Sustituye a `secciones.responsableIds` como origen de los permisos. | Con dos fuentes, un cambio a medias dejaría accesos que ya no corresponden. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 
@@ -297,8 +349,11 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 
 | Tema | Qué falta decidir | Quién decide |
 |---|---|---|
-| Apellidos y fecha de nacimiento | Si se guardan, y con qué base legal. La política publicada dice que no. | Junta y protección de datos |
+| Datos personales de la ficha | Con qué base legal se guardan apellidos, fecha de nacimiento, DNI, salud y datos bancarios. La política publicada excluye los dos primeros. Incluye confirmar que todos los scouters puedan consultar la salud (D-43). Hasta resolverlo, solo datos inventados. | Junta y protección de datos |
 | Responsable de tratamiento | Quién es: asociación, grupo o federación. | Junta, con asesoría si hace falta |
+| `secciones.responsableIds` | Con D-47 deja de decidir permisos. Falta retirarlo del modelo y del código cuando se implemente. | Equipo técnico |
+| Tutor sin cuenta que recibe una invitación | El reclamo actual crea un tutor nuevo. Debe vincular la ficha existente, o quedaría duplicada. | Equipo técnico |
+| Borrado al mes de la baja (D-20) | Si se borra o se anonimiza, y qué pasa con el tutor y la cuenta bancaria cuando no les queda ningún socio. | Junta y equipo técnico |
 | Consentimiento | Si el documento actual cubre almacenamiento en plataforma. | Junta |
 | Custodia y acceso de tutores | El admin puede revocar el acceso de un tutor. Falta definir los casos reales. | Junta |
 | Cuotas, pagos y seguro | Módulo completo. Se diseña más adelante. | Junta |
@@ -333,6 +388,6 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 - **Transacciones:** reclamar una invitación, borrar una sección y los futuros movimientos necesitan un replica set. `docker-compose.yml` levanta uno de un solo nodo para desarrollo y otro para pruebas.
 - **Índices parciales:** el de `asignaciones_seccion` está verificado en MongoDB 9.0.2 (`unique: true` y `partialFilterExpression: { fechaFin: null }`). El de `inscripciones` sigue **a comprobar** con el mismo criterio.
 - **Privacidad:** la política pública del grupo contradice parte del modelo (Google como acceso, apellidos, fecha de nacimiento y plazo de conservación). Hay que alinear una de las dos cosas antes de poner la plataforma en uso.
-- **Datos de menores:** cualquier campo libre es una puerta para datos de salud. Por eso no hay campos de texto libre en el MVP salvo los que se validan.
+- **Datos de menores:** cualquier campo libre es una puerta para datos de salud. Los únicos previstos para salud son los de `datos_salud`. `observaciones` es visible para más personas y la web debe avisar de no escribir salud ahí.
 - **Verificación de correo:** diferida con una condición: **no cargar ningún dato real de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y visible para el admin. Es deuda técnica condicionada, no un «ya lo haremos».
 - **Índices:** nunca se borran automáticamente, así que no se usa `syncIndexes()`. La creación automática de Mongoose está desactivada; ver [la guía de MongoDB](../operacion/mongodb.md#índices).

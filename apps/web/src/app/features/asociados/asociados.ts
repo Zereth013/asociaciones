@@ -8,6 +8,7 @@ export interface Asociado {
   apellidos?: string;
   funcion: "educando" | "scouter";
   estado: "prueba" | "activo" | "baja";
+  seccion: string | null;
 }
 
 @Injectable({ providedIn: "root" })

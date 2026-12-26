@@ -18,11 +18,19 @@ export class AsociadosPage implements OnInit {
   private readonly servicio = inject(AsociadosService);
   readonly asociados = signal<Asociado[]>([]);
   readonly busqueda = signal("");
+  readonly seccionElegida = signal("");
+  readonly secciones = computed(() => {
+    const nombres = this.asociados().map((asociado) => asociado.seccion ?? "Sin sección");
+    return [...new Set(nombres)].sort();
+  });
   readonly filtrados = computed(() => {
     const texto = simplificar(this.busqueda());
-    return this.asociados().filter((asociado) =>
-      simplificar(`${asociado.nombre} ${asociado.apellidos ?? ""}`).includes(texto),
-    );
+    const elegida = this.seccionElegida();
+    return this.asociados().filter((asociado) => {
+      const nombreCoincide = simplificar(`${asociado.nombre} ${asociado.apellidos ?? ""}`).includes(texto);
+      const seccionCoincide = elegida === "" || (asociado.seccion ?? "Sin sección") === elegida;
+      return nombreCoincide && seccionCoincide;
+    });
   });
   readonly error = signal<string | null>(null);
 

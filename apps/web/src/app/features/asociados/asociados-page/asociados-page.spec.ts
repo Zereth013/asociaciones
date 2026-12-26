@@ -62,6 +62,39 @@ describe("AsociadosPage", () => {
     await buscar("", ["Lía Arce", "Bruno Prado"]);
   });
 
+  it("filtra por sección y lo combina con la búsqueda", async () => {
+    const { pagina, peticion } = abrir();
+    const comunes = { funcion: "educando", estado: "activo" };
+    peticion.flush({
+      socios: [
+        { _id: "1", nombre: "Teo", seccion: "Manada", ...comunes },
+        { _id: "2", nombre: "Bruno", seccion: "Manada", ...comunes },
+        { _id: "3", nombre: "Teo", seccion: "Castores", ...comunes },
+      ],
+    });
+    const filas = () => [...pagina.querySelectorAll("tbody tr")].map((f) => f.textContent.trim().split(/\s+/)[0]);
+    await vi.waitFor(() => {
+      expect(filas()).toEqual(["Teo", "Bruno", "Teo"]);
+    });
+    const opciones = [...pagina.querySelectorAll("option")].map((o) => o.textContent.trim());
+    expect(opciones).toEqual(["Todas", "Castores", "Manada"]);
+
+    const desplegable = pagina.querySelector("select");
+    const buscador = pagina.querySelector<HTMLInputElement>("input[type=search]");
+    if (!desplegable || !buscador) throw new Error("Faltan los filtros");
+    desplegable.value = "Manada";
+    desplegable.dispatchEvent(new Event("change"));
+    await vi.waitFor(() => {
+      expect(filas()).toEqual(["Teo", "Bruno"]);
+    });
+
+    buscador.value = "teo";
+    buscador.dispatchEvent(new Event("input"));
+    await vi.waitFor(() => {
+      expect(filas()).toEqual(["Teo"]);
+    });
+  });
+
   it("avisa si la lista no se puede cargar", async () => {
     const { pagina, peticion } = abrir();
     peticion.flush(null, { status: 500, statusText: "Internal Server Error" });

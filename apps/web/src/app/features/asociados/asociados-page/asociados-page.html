@@ -25,7 +25,9 @@
   <tbody>
     @for (asociado of filtrados(); track asociado._id) {
       <tr>
-        <td>{{ asociado.nombre }} {{ asociado.apellidos }}</td>
+        <td>
+          <a [routerLink]="['/asociados', asociado._id]">{{ asociado.nombre }} {{ asociado.apellidos }}</a>
+        </td>
         <td>{{ asociado.funcion }}</td>
         <td>{{ asociado.seccion ?? "Sin sección" }}</td>
         <td>{{ asociado.estado }}</td>

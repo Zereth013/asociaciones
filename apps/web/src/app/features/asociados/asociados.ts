@@ -11,6 +11,15 @@ export interface Asociado {
   seccion: string | null;
 }
 
+export interface FichaAsociado {
+  _id: string;
+  nombre: string;
+  apellidos?: string;
+  funcion: "educando" | "scouter";
+  estado: "prueba" | "activo" | "baja";
+  fechaAlta: string;
+}
+
 @Injectable({ providedIn: "root" })
 export class AsociadosService {
   private readonly http = inject(HttpClient);
@@ -18,5 +27,10 @@ export class AsociadosService {
   async listar() {
     const respuesta = await firstValueFrom(this.http.get<{ socios: Asociado[] }>("/api/socios"));
     return respuesta.socios;
+  }
+
+  async obtener(id: string) {
+    const respuesta = await firstValueFrom(this.http.get<{ socio: FichaAsociado }>(`/api/socios/${id}`));
+    return respuesta.socio;
   }
 }

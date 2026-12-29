@@ -28,6 +28,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/auth/logout`           | Revoca la sesión y borra la cookie                                     |
 | `GET /api/auth/sesion`            | Devuelve el usuario de la sesión actual                                |
 | `GET /api/socios`                 | Lista los asociados, sin las bajas (solo admin)                        |
+| `GET /api/socios/:id`             | Devuelve la ficha de un asociado (solo admin)                          |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
 
@@ -44,11 +45,12 @@ Hay modelos de Mongoose para usuarios, tutores, socios, secciones, asignaciones 
 
 ### Web
 
-Aplicación Angular con tres páginas, cargadas de forma diferida:
+Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 
 - `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
 - `/inicio`: muestra quién ha entrado y permite salir. Sin sesión, redirige a `/acceso`.
 - `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre y un filtro por sección. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
+- `/asociados/:id`: ficha básica de una persona, con los mismos permisos.
 
 ## Tecnologías
 

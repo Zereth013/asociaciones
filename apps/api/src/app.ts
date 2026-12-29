@@ -13,7 +13,7 @@ import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 import { manejadorErrores, rutaNoEncontrada } from "./compartido/http/index.js";
 import { Usuario } from "./models/usuario.js";
 import { AppError } from "./compartido/errores/index.js";
-import { listarSocios } from "./modulos/socios/index.js";
+import { listarSocios, obtenerSocio } from "./modulos/socios/index.js";
 
 export const app = express();
 
@@ -140,6 +140,11 @@ app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req
 app.get("/api/socios", requiereSesion, requiereRol("admin"), async (_req, res) => {
   const socios = await listarSocios();
   res.status(200).json({ socios });
+});
+
+app.get("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const socio = await obtenerSocio(String(req.params.id));
+  res.status(200).json({ socio });
 });
 // Siempre al final: Express recorre las rutas en el orden en que se registran.
 app.use(rutaNoEncontrada);

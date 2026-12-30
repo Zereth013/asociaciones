@@ -1,6 +1,14 @@
 <h1>Inicio</h1>
 <p>Has entrado como {{ usuario()?.email }}</p>
-<a routerLink="/asociados">Asociados</a>
+<h2>Secciones</h2>
+<ul>
+  @for (seccion of secciones(); track seccion._id) {
+    <li>
+      <a routerLink="/asociados" [queryParams]="{ seccion: seccion.nombre }">{{ seccion.nombre }}</a>
+    </li>
+  }
+</ul>
+<a routerLink="/asociados">Todos los asociados</a>
 @if (error()) {
   <p role="alert">{{ error() }}</p>
 }

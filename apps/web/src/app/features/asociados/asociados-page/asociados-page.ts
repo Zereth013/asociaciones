@@ -1,6 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from "@angular/core";
-import { RouterLink } from "@angular/router";
 import { Asociado, AsociadosService } from "../asociados";
+import { ActivatedRoute, RouterLink } from "@angular/router";
 
 function simplificar(texto: string) {
   return texto
@@ -18,9 +18,12 @@ export class AsociadosPage implements OnInit {
   private readonly servicio = inject(AsociadosService);
   readonly asociados = signal<Asociado[]>([]);
   readonly busqueda = signal("");
-  readonly seccionElegida = signal("");
+  private readonly ruta = inject(ActivatedRoute);
+  readonly seccionElegida = signal(this.ruta.snapshot.queryParamMap.get("seccion") ?? "");
   readonly secciones = computed(() => {
     const nombres = this.asociados().map((asociado) => asociado.seccion ?? "Sin sección");
+    const elegida = this.seccionElegida();
+    if (elegida !== "") nombres.push(elegida);
     return [...new Set(nombres)].sort();
   });
   readonly filtrados = computed(() => {

@@ -29,6 +29,8 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `GET /api/auth/sesion`            | Devuelve el usuario de la sesión actual                                |
 | `GET /api/socios`                 | Lista los asociados, sin las bajas (solo admin)                        |
 | `GET /api/socios/:id`             | Devuelve la ficha de un asociado (solo admin)                          |
+| `PATCH /api/socios/:id`           | Modifica nombre, apellidos o función de un asociado (solo admin)       |
+| `GET /api/secciones`              | Lista las secciones activas, en su orden (solo admin)                  |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
 

@@ -1,3 +1,5 @@
-export { listarSocios } from "../socios/listarSocios.js";
+export { listarSocios } from "./listarSocios.js";
 
-export { obtenerSocio } from "../socios/obtenerSocio.js";
+export { obtenerSocio } from "./obtenerSocio.js";
+
+export { actualizarSocio } from "./actualizarSocio.js";

@@ -13,7 +13,8 @@ import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 import { manejadorErrores, rutaNoEncontrada } from "./compartido/http/index.js";
 import { Usuario } from "./models/usuario.js";
 import { AppError } from "./compartido/errores/index.js";
-import { listarSocios, obtenerSocio } from "./modulos/socios/index.js";
+import { actualizarSocio, listarSocios, obtenerSocio } from "./modulos/socios/index.js";
+import { listarSecciones } from "./modulos/secciones/index.js";
 
 export const app = express();
 
@@ -137,14 +138,25 @@ app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req
   const seccion = await actualizarSeccion(Array.isArray(id) ? (id[0] ?? "") : id, req.body);
   res.status(200).json(seccion);
 });
+//ver lista de socios
 app.get("/api/socios", requiereSesion, requiereRol("admin"), async (_req, res) => {
   const socios = await listarSocios();
   res.status(200).json({ socios });
 });
-
+//ver datos de un socio en concreto
 app.get("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
   const socio = await obtenerSocio(String(req.params.id));
   res.status(200).json({ socio });
+});
+//modificar al socio
+app.patch("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const socio = await actualizarSocio(String(req.params.id), req.body);
+  res.status(200).json({ socio });
+});
+//listar secciones activas
+app.get("/api/secciones", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const secciones = await listarSecciones();
+  res.status(200).json({ secciones });
 });
 // Siempre al final: Express recorre las rutas en el orden en que se registran.
 app.use(rutaNoEncontrada);

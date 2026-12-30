@@ -13,10 +13,12 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `GET /api/auth/sesion`            | Con sesión                        | Devuelve el usuario de la sesión actual  |
 | `GET /api/socios`                 | Sesión de admin                   | Lista los asociados, sin las bajas       |
 | `GET /api/socios/:id`             | Sesión de admin                   | Devuelve la ficha de un asociado         |
+| `PATCH /api/socios/:id`           | Sesión de admin                   | Modifica nombre, apellidos o función     |
+| `GET /api/secciones`              | Sesión de admin                   | Lista las secciones activas, en su orden |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 
-No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni actividades. Solo se pueden listar los socios.
+No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni actividades. Los socios solo se pueden listar, consultar y modificar.
 
 ## Generalidades
 

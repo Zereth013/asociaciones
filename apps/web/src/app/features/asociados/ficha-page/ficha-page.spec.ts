@@ -76,6 +76,53 @@ describe("FichaPage", () => {
     });
   });
 
+  describe("al dar de baja", () => {
+    const ficha = {
+      _id: "abc123",
+      nombre: "Lía",
+      apellidos: "Arce",
+      funcion: "educando",
+      estado: "activo",
+      fechaAlta: "2026-09-15T00:00:00.000Z",
+    };
+
+    async function enviarBaja() {
+      const { pagina, peticion } = await abrir();
+      peticion.flush({ socio: ficha });
+      const campo = await vi.waitFor(() => {
+        const encontrado = pagina.querySelector<HTMLInputElement>("#fechaBaja");
+        if (!encontrado) throw new Error("Falta el formulario de baja");
+        return encontrado;
+      });
+      campo.value = "2027-01-01";
+      campo.dispatchEvent(new Event("input"));
+      campo.form?.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
+      const baja = TestBed.inject(HttpTestingController).expectOne({ method: "POST", url: "/api/socios/abc123/baja" });
+      expect(baja.request.body).toEqual({ fechaBaja: "2027-01-01" });
+      return { pagina, baja };
+    }
+
+    it("envía la fecha, muestra el nuevo estado y quita el formulario", async () => {
+      const { pagina, baja } = await enviarBaja();
+      baja.flush({ socio: { ...ficha, estado: "baja" } });
+
+      await vi.waitFor(() => {
+        expect(pagina.textContent).toContain("Estado: baja");
+      });
+      expect(pagina.querySelector("#fechaBaja")).toBeNull();
+    });
+
+    it("avisa si se rechaza y deja volver a intentarlo", async () => {
+      const { pagina, baja } = await enviarBaja();
+      baja.flush({ code: "FECHA_NO_VALIDA" }, { status: 400, statusText: "Bad Request" });
+
+      await vi.waitFor(() => {
+        expect(pagina.querySelector("[role=alert]")).not.toBeNull();
+      });
+      expect(pagina.querySelector("#fechaBaja")).not.toBeNull();
+    });
+  });
+
   it("avisa si la ficha no se puede cargar", async () => {
     const { pagina, peticion } = await abrir();
     peticion.flush({ code: "SOCIO_NO_ENCONTRADO" }, { status: 404, statusText: "Not Found" });

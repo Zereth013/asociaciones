@@ -20,6 +20,9 @@ export class FichaPage implements OnInit {
     apellidos: new FormControl("", { nonNullable: true }),
     funcion: new FormControl<"educando" | "scouter">("educando", { nonNullable: true }),
   });
+  readonly formularioBaja = new FormGroup({
+    fechaBaja: new FormControl("", { nonNullable: true }),
+  });
   ngOnInit() {
     void this.cargar();
   }
@@ -50,6 +53,17 @@ export class FichaPage implements OnInit {
       this.aviso.set("Cambios guardados correctamente.");
     } catch {
       this.error.set("No se han podido guardar los cambios.");
+    }
+  }
+  async darDeBaja(id: string) {
+    this.error.set(null);
+    this.aviso.set(null);
+    try {
+      const persona = await this.servicio.darDeBaja(id, this.formularioBaja.getRawValue().fechaBaja);
+      this.ficha.set(persona);
+      this.aviso.set("Socio dado de baja correctamente.");
+    } catch {
+      this.error.set("No se ha podido dar de baja. Revisa la fecha.");
     }
   }
 }

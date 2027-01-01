@@ -54,4 +54,10 @@ export class AsociadosService {
     const respuesta = await firstValueFrom(this.http.patch<{ socio: FichaAsociado }>(`/api/socios/${id}`, cambios));
     return respuesta.socio;
   }
+  async darDeBaja(id: string, fechaBaja: string) {
+    const respuesta = await firstValueFrom(
+      this.http.post<{ socio: FichaAsociado }>(`/api/socios/${id}/baja`, { fechaBaja }),
+    );
+    return respuesta.socio;
+  }
 }

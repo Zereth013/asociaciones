@@ -6,14 +6,14 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 ## Estado actual
 
-**Desarrollo temprano. No está listo para un uso real.** La API cubre la autenticación, el reclamo de invitaciones y unas primeras operaciones con asociados y secciones. La aplicación web permite entrar, elegir una sección, ver el listado y la ficha de los asociados, darlos de alta, modificarlos y salir.
+**Desarrollo temprano. No está listo para un uso real.** La API cubre la autenticación, el reclamo de invitaciones y unas primeras operaciones con asociados y secciones. La aplicación web permite entrar, elegir una sección, ver el listado y la ficha de los asociados, darlos de alta y de baja, modificarlos y salir.
 
 ### Limitaciones conocidas
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
-- Todavía no se puede dar de baja a un asociado ni cambiarlo de sección.
+- Todavía no se puede cambiar de sección a un asociado, ni ver en el listado a quienes están de baja.
 - Los asociados y las secciones solo los puede consultar un administrador. El acceso de los scouters está acordado, pero no programado.
 - No hay despliegue preparado.
 
@@ -32,6 +32,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/socios`                | Da de alta a un asociado en una sección (solo admin)                   |
 | `GET /api/socios/:id`             | Devuelve la ficha de un asociado (solo admin)                          |
 | `PATCH /api/socios/:id`           | Modifica nombre, apellidos o función de un asociado (solo admin)       |
+| `POST /api/socios/:id/baja`       | Da de baja a un asociado y cierra su sección (solo admin)              |
 | `GET /api/secciones`              | Lista las secciones activas, en su orden (solo admin)                  |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
@@ -55,7 +56,7 @@ Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 - `/inicio`: muestra quién ha entrado y un enlace por cada sección activa, que abre el listado ya filtrado. Permite salir. Sin sesión, redirige a `/acceso`.
 - `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre y un filtro por sección. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
 - `/asociados/nuevo`: formulario de alta, con la sección obligatoria. Al terminar, abre la ficha nueva.
-- `/asociados/:id`: ficha básica de una persona y formulario para modificar su nombre, sus apellidos y su función, con los mismos permisos.
+- `/asociados/:id`: ficha básica de una persona y formulario para modificar su nombre, sus apellidos y su función, con los mismos permisos. También permite darla de baja indicando la fecha.
 
 ## Tecnologías
 
@@ -173,7 +174,7 @@ npm test
 
 `npm test` ejecuta las pruebas de la API y después las de la web.
 
-- **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), el listado, la edición y el borrado de secciones, el listado, la ficha, el alta y la modificación de asociados, la creación de administradores, y los índices al arrancar.
+- **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), el listado, la edición y el borrado de secciones, el listado, la ficha, el alta, la modificación y la baja de asociados, la creación de administradores, y los índices al arrancar.
 - **Web:** pruebas unitarias del componente raíz, del error de credenciales, de la protección de la página de inicio, de sus enlaces a las secciones, y del listado, el alta y la ficha de los asociados. No necesitan base de datos.
 
 **Las pruebas de la API borran todos los datos de la base que usan.** Leen `apps/api/.env.pruebas`, que apunta a `mongo-pruebas` (puerto `27019`, datos en memoria), y se niegan a usar una base cuyo nombre no termine en `_pruebas` o `_pruebas_rs`. Las variables ya definidas en tu terminal tienen prioridad sobre ese archivo.

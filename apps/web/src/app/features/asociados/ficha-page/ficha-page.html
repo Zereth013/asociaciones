@@ -24,6 +24,15 @@
         <p role="status">{{ aviso() }}</p>
       }
     </form>
+
+    @if (persona.estado !== "baja") {
+      <form class="caja" [formGroup]="formularioBaja" (ngSubmit)="darDeBaja(persona._id)">
+        <h2>Dar de baja</h2>
+        <label for="fechaBaja">Fecha de baja</label>
+        <input id="fechaBaja" type="date" formControlName="fechaBaja" />
+        <button type="submit">Dar de baja</button>
+      </form>
+    }
   }
 
   <a routerLink="/asociados">Volver al listado</a>

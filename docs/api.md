@@ -15,11 +15,12 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/socios`                | Sesión de admin                   | Da de alta a un asociado                 |
 | `GET /api/socios/:id`             | Sesión de admin                   | Devuelve la ficha de un asociado         |
 | `PATCH /api/socios/:id`           | Sesión de admin                   | Modifica nombre, apellidos o función     |
+| `POST /api/socios/:id/baja`       | Sesión de admin                   | Da de baja a un asociado                 |
 | `GET /api/secciones`              | Sesión de admin                   | Lista las secciones activas, en su orden |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 
-No hay todavía rutas para crear usuarios, invitaciones, secciones ni actividades. A los socios no se les puede dar de baja ni cambiar de sección.
+No hay todavía rutas para crear usuarios, invitaciones, secciones ni actividades. A los socios no se les puede cambiar de sección.
 
 ## Generalidades
 
@@ -123,17 +124,20 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 ## Asociados
 
-Las cuatro rutas exigen una sesión de administrador.
+Las cinco rutas exigen una sesión de administrador.
 
 - **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). No incluye las bajas.
 - **`POST /api/socios`** exige `nombre`, `apellidos`, `funcion`, `fechaAlta` (`AAAA-MM-DD`) y `seccionId`, y no admite ningún otro campo. Responde `201` con la ficha, en estado `prueba`. Crea a la persona y abre su asignación a la sección en la misma transacción: si algo falla, no se guarda nada.
 - **`GET /api/socios/:id`** responde `200` con `{"socio":{...}}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `fechaAlta`.
-- **`PATCH /api/socios/:id`** admite `nombre` (1 a 80 caracteres), `apellidos` (1 a 120) y `funcion` (`educando` o `scouter`), todos opcionales. Responde `200` con la ficha actualizada, como la ruta anterior. Cualquier otro campo se rechaza, también `estado`: dar de baja será una operación aparte, porque además cierra la sección.
+- **`PATCH /api/socios/:id`** admite `nombre` (1 a 80 caracteres), `apellidos` (1 a 120) y `funcion` (`educando` o `scouter`), todos opcionales. Responde `200` con la ficha actualizada, como la ruta anterior. Cualquier otro campo se rechaza, también `estado`: dar de baja es una operación aparte, porque además cierra la sección.
+- **`POST /api/socios/:id/baja`** exige `fechaBaja` (`AAAA-MM-DD`). En una misma transacción pone el estado `baja` y cierra con esa fecha la asignación a la sección. Responde `200` con la ficha. No borra a la persona ni su historial. El borrado al mes (D-20) no está programado.
 
 | Situación                                 | Código                | HTTP | Mensaje                      |
 | ----------------------------------------- | --------------------- | ---: | ---------------------------- |
 | Datos no válidos o campos no permitidos   | `DATOS_INVALIDOS`     |  400 | Revisa los datos del asociado |
 | Identificador no válido o que no existe   | `SOCIO_NO_ENCONTRADO` |  404 | No se encontró al asociado   |
+| La baja es anterior a la entrada en la sección | `FECHA_NO_VALIDA` |  400 | La baja no puede ser anterior a la entrada en la sección |
+| La persona ya está de baja                | `SOCIO_NO_DISPONIBLE` |  409 | El asociado ya está de baja  |
 | La sección no existe o está desactivada   | `SECCION_NO_ENCONTRADA` |  404 | No se encontró la sección  |
 
 ## Secciones

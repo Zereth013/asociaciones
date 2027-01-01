@@ -13,7 +13,7 @@ import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 import { manejadorErrores, rutaNoEncontrada } from "./compartido/http/index.js";
 import { Usuario } from "./models/usuario.js";
 import { AppError } from "./compartido/errores/index.js";
-import { actualizarSocio, listarSocios, obtenerSocio, crearSocio } from "./modulos/socios/index.js";
+import { actualizarSocio, listarSocios, obtenerSocio, crearSocio, darDeBaja } from "./modulos/socios/index.js";
 import { listarSecciones } from "./modulos/secciones/index.js";
 
 export const app = express();
@@ -85,7 +85,6 @@ app.post("/api/invitaciones/reclamar", async (req, res) => {
   res.json(resultado);
 });
 
-// MEJORA 13: se pueden probar contraseñas sin límite. pasarLimite() ya existe arriba y se puede reutilizar.
 app.post("/api/auth/login", async (req, res) => {
   const resultado = await login(req.body, {
     ip: req.ip ?? req.socket.remoteAddress ?? null,
@@ -164,6 +163,11 @@ app.patch("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, r
 app.get("/api/secciones", requiereSesion, requiereRol("admin"), async (req, res) => {
   const secciones = await listarSecciones();
   res.status(200).json({ secciones });
+});
+//dar de baja a un socio
+app.post("/api/socios/:id/baja", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const socio = await darDeBaja(String(req.params.id), req.body);
+  res.status(200).json({ socio });
 });
 // Siempre al final: Express recorre las rutas en el orden en que se registran.
 app.use(rutaNoEncontrada);

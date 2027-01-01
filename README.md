@@ -33,6 +33,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `PATCH /api/socios/:id`           | Modifica nombre, apellidos o función de un asociado (solo admin)       |
 | `POST /api/socios/:id/baja`       | Da de baja a un asociado y cierra su sección (solo admin)              |
 | `POST /api/socios/:id/seccion`    | Cambia de sección a un asociado y conserva el historial (solo admin)   |
+| `POST /api/socios/:id/activar`    | Pasa a un asociado de prueba a activo (solo admin)                     |
 | `GET /api/secciones`              | Lista las secciones activas, en su orden (solo admin)                  |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |

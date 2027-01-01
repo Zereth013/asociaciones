@@ -20,6 +20,7 @@ import {
   crearSocio,
   darDeBaja,
   cambiarSeccion,
+  activarSocio,
 } from "./modulos/socios/index.js";
 import { listarSecciones } from "./modulos/secciones/index.js";
 
@@ -179,6 +180,10 @@ app.post("/api/socios/:id/baja", requiereSesion, requiereRol("admin"), async (re
 //cambiar de sección a un socio
 app.post("/api/socios/:id/seccion", requiereSesion, requiereRol("admin"), async (req, res) => {
   const socio = await cambiarSeccion(String(req.params.id), req.body);
+  res.status(200).json({ socio });
+});
+app.post("/api/socios/:id/activar", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const socio = await activarSocio(String(req.params.id));
   res.status(200).json({ socio });
 });
 // Siempre al final: Express recorre las rutas en el orden en que se registran.

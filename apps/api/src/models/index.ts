@@ -3,6 +3,7 @@
 import { prepararIndices, type ModeloConIndices, type ModoIndices } from "../compartido/db/indices.js";
 import { Actividad } from "./actividad.js";
 import { AsignacionSeccion } from "./asignacionSeccion.js";
+import { DatosSalud } from "./datosSalud.js";
 import { Invitacion } from "./invitacion.js";
 import { Seccion } from "./seccion.js";
 import { Sesion } from "./sesiones.js";
@@ -13,6 +14,7 @@ import { Usuario } from "./usuario.js";
 export const MODELOS: ModeloConIndices[] = [
   Actividad,
   AsignacionSeccion,
+  DatosSalud,
   Invitacion,
   Seccion,
   Sesion,

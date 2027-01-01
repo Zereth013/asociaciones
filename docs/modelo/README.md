@@ -208,16 +208,16 @@ Pendiente: relación con la ronda (ver 3.10).
 
 ### 3.11 `datos_salud`
 
-**Propuesta, por revisar.** Un documento por socio, separado de la ficha para que una consulta normal de `socios` no los devuelva.
+Un documento por socio, separado de la ficha para que una consulta normal de `socios` no los devuelva.
 
 | Campo | Tipo | Notas |
 |---|---|---|
 | `_id` | ObjectId | |
 | `socioId` | ObjectId → socios | Único. |
-| `alergiasAlimentarias` | string \| null | |
-| `otrasAlergias` | string \| null | |
-| `informacionMedica` | string \| null | Solo lo relevante para atender al socio. |
-| `medicacion` | string \| null | La necesaria durante las actividades. |
+| `alergiasAlimentarias` | string | |
+| `otrasAlergias` | string | |
+| `informacionMedica` | string | Solo lo relevante para atender al socio. |
+| `medicacion` | string | La necesaria durante las actividades. |
 | `actualizadoPor` | ObjectId → usuarios | |
 | `createdAt`, `updatedAt` | date | `updatedAt` se muestra en la ficha, para saber si la información es reciente. |
 

@@ -18,6 +18,8 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/socios/:id/baja`       | Sesión de admin                   | Da de baja a un asociado                 |
 | `POST /api/socios/:id/seccion`    | Sesión de admin                   | Cambia de sección a un asociado          |
 | `POST /api/socios/:id/activar`    | Sesión de admin                   | Pasa a un asociado de prueba a activo    |
+| `GET /api/socios/:id/salud`       | Sesión de admin                   | Devuelve los datos de salud              |
+| `PUT /api/socios/:id/salud`       | Sesión de admin                   | Guarda los datos de salud                |
 | `GET /api/secciones`              | Sesión de admin                   | Lista las secciones activas, en su orden |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
@@ -126,7 +128,7 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 ## Asociados
 
-Las siete rutas exigen una sesión de administrador.
+Las nueve rutas exigen una sesión de administrador.
 
 - **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). Incluye las bajas; la web las oculta por defecto.
 - **`POST /api/socios`** exige `nombre`, `apellidos`, `funcion`, `fechaAlta` (`AAAA-MM-DD`) y `seccionId`, y no admite ningún otro campo. Responde `201` con la ficha, en estado `prueba`. Crea a la persona y abre su asignación a la sección en la misma transacción: si algo falla, no se guarda nada.
@@ -135,6 +137,8 @@ Las siete rutas exigen una sesión de administrador.
 - **`POST /api/socios/:id/baja`** exige `fechaBaja` (`AAAA-MM-DD`). En una misma transacción pone el estado `baja` y cierra con esa fecha la asignación a la sección. Responde `200` con la ficha. No borra a la persona ni su historial. El borrado al mes (D-20) no está programado.
 - **`POST /api/socios/:id/seccion`** exige `seccionId` y `fecha` (`AAAA-MM-DD`). En una misma transacción cierra la asignación actual y abre la nueva con esa fecha. Responde `200` con la ficha. Si hay dos cambios simultáneos, solo queda una sección abierta.
 - **`POST /api/socios/:id/activar`** no lleva cuerpo. Pasa de `prueba` a `activo` y responde `200` con la ficha. No cambia la sección (D-13). Desde cualquier otro estado responde `409`.
+- **`GET /api/socios/:id/salud`** responde `200` con `{"salud":{...}}`: `alergiasAlimentarias`, `otrasAlergias`, `informacionMedica`, `medicacion` y `updatedAt`, o `{"salud":null}` si nunca se ha rellenado. Estos datos no aparecen en ninguna otra ruta (D-43).
+- **`PUT /api/socios/:id/salud`** exige los cuatro textos, de hasta 1000 caracteres; `""` los deja vacíos. Sustituye los anteriores, apunta qué usuario los cambió y responde como el `GET`.
 
 | Situación                                 | Código                | HTTP | Mensaje                      |
 | ----------------------------------------- | --------------------- | ---: | ---------------------------- |

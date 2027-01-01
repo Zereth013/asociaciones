@@ -23,6 +23,7 @@ import {
   activarSocio,
 } from "./modulos/socios/index.js";
 import { listarSecciones } from "./modulos/secciones/index.js";
+import { guardarSalud, obtenerSalud } from "./modulos/salud/index.js";
 
 export const app = express();
 
@@ -185,6 +186,16 @@ app.post("/api/socios/:id/seccion", requiereSesion, requiereRol("admin"), async 
 app.post("/api/socios/:id/activar", requiereSesion, requiereRol("admin"), async (req, res) => {
   const socio = await activarSocio(String(req.params.id));
   res.status(200).json({ socio });
+});
+//ver los datos de salud de un socio
+app.get("/api/socios/:id/salud", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const salud = await obtenerSalud(String(req.params.id));
+  res.status(200).json({ salud });
+});
+//guardar los datos de salud de un socio
+app.put("/api/socios/:id/salud", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const salud = await guardarSalud(String(req.params.id), req.body, String(req.autenticacion?._id));
+  res.status(200).json({ salud });
 });
 // Siempre al final: Express recorre las rutas en el orden en que se registran.
 app.use(rutaNoEncontrada);

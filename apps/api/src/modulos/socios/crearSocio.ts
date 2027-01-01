@@ -33,10 +33,7 @@ export async function crearSocio(cuerpo: unknown) {
     }
 
     const [socio] = await Socio.create([persona], { session });
-    await AsignacionSeccion.create(
-      [{ socioId: socio._id, seccionId, fechaInicio: persona.fechaAlta }],
-      { session },
-    );
+    await AsignacionSeccion.create([{ socioId: socio._id, seccionId, fechaInicio: persona.fechaAlta }], { session });
     return socio._id;
   });
 

@@ -32,7 +32,7 @@ export class AccesoPage {
         this.error.set("Revisa el correo y la contraseña. Debe tener al menos 8 caracteres.");
       } else if (estado === 403) {
         this.error.set("Tu cuenta está desactivada. Contacta con la asociación.");
-      } else { 
+      } else {
         this.error.set("No se ha podido entrar. Inténtalo de nuevo más tarde.");
       }
     }

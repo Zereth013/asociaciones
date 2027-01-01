@@ -44,7 +44,7 @@ export class FichaPage implements OnInit {
   async guardar(id: string) {
     this.error.set(null);
     this.aviso.set(null);
-    try{
+    try {
       const persona = await this.servicio.modificar(id, this.formulario.getRawValue());
       this.ficha.set(persona);
       this.aviso.set("Cambios guardados correctamente.");

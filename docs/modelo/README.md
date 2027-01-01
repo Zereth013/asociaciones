@@ -3,7 +3,7 @@
 **Estado:** borrador de diseño, cerrado a 16/12/2026 y actualizado a 25/12/2026
 **Ámbito:** MVP con el caso inicial del Grupo Scout 291 "Alfa Centauro", diseñado para poder adaptarse a otras asociaciones (clubes deportivos, por ejemplo).
 
-Este documento describe el diseño, no el código. El esquema de Mongoose se escribe a partir de aquí. De los cambios del módulo de asociados (D-39 a D-47), en el código están el campo `funcion` (D-42) y las reglas del alta y la baja (D-39, D-40); falta el resto. Su comportamiento y sus permisos se detallan en [Módulo de asociados](../asociados.md).
+Este documento describe el diseño, no el código. El esquema de Mongoose se escribe a partir de aquí. De los cambios del módulo de asociados (D-39 a D-47), en el código están el campo `funcion` (D-42) y las reglas del alta, la baja y el cambio de sección (D-39, D-40), sin la auditoría; falta el resto. Su comportamiento y sus permisos se detallan en [Módulo de asociados](../asociados.md).
 
 ---
 

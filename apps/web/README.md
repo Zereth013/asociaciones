@@ -1,6 +1,6 @@
 # Web
 
-Aplicación Angular 22. De momento permite entrar, elegir una sección, ver el listado y la ficha de los asociados, darlos de alta y de baja, modificarlos y salir.
+Aplicación Angular 22. De momento permite entrar, elegir una sección, ver el listado y la ficha de los asociados, darlos de alta y de baja, modificarlos, cambiarlos de sección y salir.
 
 La puesta en marcha, las pruebas y el estilo del código están en el [README principal](../../README.md).
 

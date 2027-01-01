@@ -2,7 +2,9 @@
   @if (error()) {
     <p role="alert">{{ error() }}</p>
   }
-
+  @if (aviso()) {
+    <p role="status">{{ aviso() }}</p>
+  }
   @if (ficha(); as persona) {
     <h1>{{ persona.nombre }} {{ persona.apellidos }}</h1>
     <p>Función: {{ persona.funcion }}</p>
@@ -33,12 +35,22 @@
         <option value="scouter">Scouter</option>
       </select>
       <button type="submit">Guardar</button>
-      @if (aviso()) {
-        <p role="status">{{ aviso() }}</p>
-      }
     </form>
 
     @if (persona.estado !== "baja") {
+      <form class="caja" [formGroup]="formularioSeccion" (ngSubmit)="cambiarSeccion(persona._id)">
+        <h2>Cambiar de sección</h2>
+        <label for="seccion">Nueva sección</label>
+        <select id="seccion" formControlName="seccionId">
+          <option value="">Elige una sección</option>
+          @for (seccion of secciones(); track seccion._id) {
+            <option [value]="seccion._id">{{ seccion.nombre }}</option>
+          }
+        </select>
+        <label for="fechaCambio">Fecha del cambio</label>
+        <input type="date" id="fechaCambio" formControlName="fecha" />
+        <button type="submit">Cambiar de sección</button>
+      </form>
       <form class="caja" [formGroup]="formularioBaja" (ngSubmit)="darDeBaja(persona._id)">
         <h2>Dar de baja</h2>
         <label for="fechaBaja">Fecha de baja</label>

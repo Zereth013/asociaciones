@@ -67,4 +67,10 @@ export class AsociadosService {
     );
     return respuesta.socio;
   }
+  async cambiarSeccion(id: string, datos: { seccionId: string; fecha: string }) {
+    const respuesta = await firstValueFrom(
+      this.http.post<{ socio: FichaAsociado }>(`/api/socios/${id}/seccion`, datos),
+    );
+    return respuesta.socio;
+  }
 }

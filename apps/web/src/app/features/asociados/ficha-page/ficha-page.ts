@@ -1,6 +1,7 @@
 import { DatePipe } from "@angular/common";
 import { Component, inject, OnInit, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { Seccion, SeccionService } from "../../secciones/secciones";
 import { AsociadosService, FichaAsociado } from "../asociados";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 
@@ -12,6 +13,8 @@ import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 export class FichaPage implements OnInit {
   private readonly servicio = inject(AsociadosService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly servicioSecciones = inject(SeccionService);
+  readonly secciones = signal<Seccion[]>([]);
   readonly ficha = signal<FichaAsociado | null>(null);
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
@@ -22,6 +25,10 @@ export class FichaPage implements OnInit {
   });
   readonly formularioBaja = new FormGroup({
     fechaBaja: new FormControl("", { nonNullable: true }),
+  });
+  readonly formularioSeccion = new FormGroup({
+    seccionId: new FormControl("", { nonNullable: true }),
+    fecha: new FormControl("", { nonNullable: true }),
   });
   ngOnInit() {
     void this.cargar();
@@ -39,6 +46,7 @@ export class FichaPage implements OnInit {
         apellidos: persona.apellidos ?? "",
         funcion: persona.funcion ?? "educando",
       });
+      this.secciones.set(await this.servicioSecciones.listar());
     } catch {
       this.error.set("No se ha podido cargar la ficha.");
     }
@@ -61,9 +69,20 @@ export class FichaPage implements OnInit {
     try {
       const persona = await this.servicio.darDeBaja(id, this.formularioBaja.getRawValue().fechaBaja);
       this.ficha.set(persona);
-      this.aviso.set("Socio dado de baja correctamente.");
+      this.aviso.set("Asociado dado de baja correctamente.");
     } catch {
       this.error.set("No se ha podido dar de baja. Revisa la fecha.");
+    }
+  }
+  async cambiarSeccion(id: string) {
+    this.error.set(null);
+    this.aviso.set(null);
+    try {
+      const persona = await this.servicio.cambiarSeccion(id, this.formularioSeccion.getRawValue());
+      this.ficha.set(persona);
+      this.aviso.set("Sección cambiada correctamente.");
+    } catch {
+      this.error.set("No se ha podido cambiar de sección. Revisa la sección y la fecha.");
     }
   }
 }

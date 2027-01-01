@@ -12,13 +12,14 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/auth/logout`           | Público                           | Cierra la sesión                         |
 | `GET /api/auth/sesion`            | Con sesión                        | Devuelve el usuario de la sesión actual  |
 | `GET /api/socios`                 | Sesión de admin                   | Lista los asociados, sin las bajas       |
+| `POST /api/socios`                | Sesión de admin                   | Da de alta a un asociado                 |
 | `GET /api/socios/:id`             | Sesión de admin                   | Devuelve la ficha de un asociado         |
 | `PATCH /api/socios/:id`           | Sesión de admin                   | Modifica nombre, apellidos o función     |
 | `GET /api/secciones`              | Sesión de admin                   | Lista las secciones activas, en su orden |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 
-No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni actividades. Los socios solo se pueden listar, consultar y modificar.
+No hay todavía rutas para crear usuarios, invitaciones, secciones ni actividades. A los socios no se les puede dar de baja ni cambiar de sección.
 
 ## Generalidades
 
@@ -31,7 +32,7 @@ No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni ac
 | La ruta no existe, o no admite ese método               | `RUTA_NO_ENCONTRADA`  |         404 | La ruta no existe           |
 | Cuerpo o URL que no se puede leer (p. ej. JSON erróneo) | `DATOS_INVALIDOS`     |         400 | Datos de entrada no válidos |
 | Cuerpo de más de 100 kB                                 | `DATOS_INVALIDOS`     |         400 | Datos de entrada no válidos |
-| Fallo inesperado                                        | `ERROR_INTERNO`       |         403 | Error interno               |
+| Fallo inesperado                                        | `ERROR_INTERNO`       |         500 | Error interno               |
 
 ## Iniciar sesión: `POST /api/auth/login`
 
@@ -122,9 +123,10 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 ## Asociados
 
-Las tres rutas exigen una sesión de administrador.
+Las cuatro rutas exigen una sesión de administrador.
 
 - **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). No incluye las bajas.
+- **`POST /api/socios`** exige `nombre`, `apellidos`, `funcion`, `fechaAlta` (`AAAA-MM-DD`) y `seccionId`, y no admite ningún otro campo. Responde `201` con la ficha, en estado `prueba`. Crea a la persona y abre su asignación a la sección en la misma transacción: si algo falla, no se guarda nada.
 - **`GET /api/socios/:id`** responde `200` con `{"socio":{...}}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `fechaAlta`.
 - **`PATCH /api/socios/:id`** admite `nombre` (1 a 80 caracteres), `apellidos` (1 a 120) y `funcion` (`educando` o `scouter`), todos opcionales. Responde `200` con la ficha actualizada, como la ruta anterior. Cualquier otro campo se rechaza, también `estado`: dar de baja será una operación aparte, porque además cierra la sección.
 
@@ -132,6 +134,7 @@ Las tres rutas exigen una sesión de administrador.
 | ----------------------------------------- | --------------------- | ---: | ---------------------------- |
 | Datos no válidos o campos no permitidos   | `DATOS_INVALIDOS`     |  400 | Revisa los datos del asociado |
 | Identificador no válido o que no existe   | `SOCIO_NO_ENCONTRADO` |  404 | No se encontró al asociado   |
+| La sección no existe o está desactivada   | `SECCION_NO_ENCONTRADA` |  404 | No se encontró la sección  |
 
 ## Secciones
 

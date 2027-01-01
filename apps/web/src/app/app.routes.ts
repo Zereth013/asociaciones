@@ -18,6 +18,11 @@ export const routes: Routes = [
     loadComponent: () => import("./features/asociados/asociados-page/asociados-page").then((m) => m.AsociadosPage),
   },
   {
+    path: "asociados/nuevo",
+    canActivate: [sesionGuard],
+    loadComponent: () => import("./features/asociados/alta-page/alta-page").then((m) => m.AltaPage),
+  },
+  {
     path: "asociados/:id",
     canActivate: [sesionGuard],
     loadComponent: () => import("./features/asociados/ficha-page/ficha-page").then((m) => m.FichaPage),

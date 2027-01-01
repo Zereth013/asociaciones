@@ -26,6 +26,11 @@ export interface CambiosAsociado {
   funcion: "educando" | "scouter";
 }
 
+export interface AltaAsociado extends CambiosAsociado {
+  fechaAlta: string;
+  seccionId: string;
+}
+
 @Injectable({ providedIn: "root" })
 export class AsociadosService {
   private readonly http = inject(HttpClient);
@@ -37,6 +42,11 @@ export class AsociadosService {
 
   async obtener(id: string) {
     const respuesta = await firstValueFrom(this.http.get<{ socio: FichaAsociado }>(`/api/socios/${id}`));
+    return respuesta.socio;
+  }
+
+  async crear(datos: AltaAsociado) {
+    const respuesta = await firstValueFrom(this.http.post<{ socio: FichaAsociado }>("/api/socios", datos));
     return respuesta.socio;
   }
 

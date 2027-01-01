@@ -56,7 +56,7 @@ async function entrarComo(rol: Rol): Promise<string> {
   return cookie.split(";")[0];
 }
 
-test("un administrador ve a los asociados ordenados, con su sección actual, sin las bajas y sin datos de más", async () => {
+test("un administrador ve a los asociados ordenados, con su sección actual y sin datos de más", async () => {
   const respuesta = await fetch(`${url}/socios`, { headers: { cookie: await entrarComo("admin") } });
 
   assert.equal(respuesta.status, 200);
@@ -69,6 +69,7 @@ test("un administrador ve a los asociados ordenados, con su sección actual, sin
     }),
     [
       { nombre: "Leo", apellidos: "Arce", estado: "prueba", funcion: "educando", seccion: "Castores" },
+      { nombre: "Max", apellidos: "Baja", estado: "baja", funcion: "educando", seccion: null },
       { nombre: "Ana", apellidos: "Prado", estado: "activo", funcion: "scouter", seccion: null },
       { nombre: "Zoe", apellidos: "Prado", estado: "activo", funcion: "educando", seccion: "Manada" },
     ],

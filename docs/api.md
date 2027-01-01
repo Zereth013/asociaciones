@@ -11,7 +11,7 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/auth/login`            | Público                           | Abre una sesión                          |
 | `POST /api/auth/logout`           | Público                           | Cierra la sesión                         |
 | `GET /api/auth/sesion`            | Con sesión                        | Devuelve el usuario de la sesión actual  |
-| `GET /api/socios`                 | Sesión de admin                   | Lista los asociados, sin las bajas       |
+| `GET /api/socios`                 | Sesión de admin                   | Lista los asociados, también las bajas   |
 | `POST /api/socios`                | Sesión de admin                   | Da de alta a un asociado                 |
 | `GET /api/socios/:id`             | Sesión de admin                   | Devuelve la ficha de un asociado         |
 | `PATCH /api/socios/:id`           | Sesión de admin                   | Modifica nombre, apellidos o función     |
@@ -127,7 +127,7 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 Las seis rutas exigen una sesión de administrador.
 
-- **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). No incluye las bajas.
+- **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). Incluye las bajas; la web las oculta por defecto.
 - **`POST /api/socios`** exige `nombre`, `apellidos`, `funcion`, `fechaAlta` (`AAAA-MM-DD`) y `seccionId`, y no admite ningún otro campo. Responde `201` con la ficha, en estado `prueba`. Crea a la persona y abre su asignación a la sección en la misma transacción: si algo falla, no se guarda nada.
 - **`GET /api/socios/:id`** responde `200` con `{"socio":{...}}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado`, `fechaAlta` e `historial`: una lista de `{seccion, fechaInicio, fechaFin}`, de la más reciente a la más antigua, con `fechaFin: null` en la sección actual.
 - **`PATCH /api/socios/:id`** admite `nombre` (1 a 80 caracteres), `apellidos` (1 a 120) y `funcion` (`educando` o `scouter`), todos opcionales. Responde `200` con la ficha actualizada, como la ruta anterior. Cualquier otro campo se rechaza, también `estado`: dar de baja es una operación aparte, porque además cierra la sección.

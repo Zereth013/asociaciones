@@ -20,8 +20,12 @@ export class AsociadosPage implements OnInit {
   readonly busqueda = signal("");
   private readonly ruta = inject(ActivatedRoute);
   readonly seccionElegida = signal(this.ruta.snapshot.queryParamMap.get("seccion") ?? "");
+  readonly mostrarBajas = signal(false);
+  readonly visibles = computed(() =>
+    this.asociados().filter((asociado) => this.mostrarBajas() || asociado.estado !== "baja"),
+  );
   readonly secciones = computed(() => {
-    const nombres = this.asociados().map((asociado) => asociado.seccion ?? "Sin sección");
+    const nombres = this.visibles().map((visible) => visible.seccion ?? "Sin sección");
     const elegida = this.seccionElegida();
     if (elegida !== "") nombres.push(elegida);
     // MEJORA 12: aquí las secciones van por orden alfabético; en Inicio, por el orden del grupo.
@@ -30,9 +34,9 @@ export class AsociadosPage implements OnInit {
   readonly filtrados = computed(() => {
     const texto = simplificar(this.busqueda());
     const elegida = this.seccionElegida();
-    return this.asociados().filter((asociado) => {
-      const nombreCoincide = simplificar(`${asociado.nombre} ${asociado.apellidos ?? ""}`).includes(texto);
-      const seccionCoincide = elegida === "" || (asociado.seccion ?? "Sin sección") === elegida;
+    return this.visibles().filter((visible) => {
+      const nombreCoincide = simplificar(`${visible.nombre} ${visible.apellidos ?? ""}`).includes(texto);
+      const seccionCoincide = elegida === "" || (visible.seccion ?? "Sin sección") === elegida;
       return nombreCoincide && seccionCoincide;
     });
   });

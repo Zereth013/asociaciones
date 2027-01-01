@@ -3,7 +3,7 @@ import { Seccion } from "../../models/seccion.js";
 import { Socio } from "../../models/socio.js";
 
 export async function listarSocios() {
-  const socios = await Socio.find({ estado: { $ne: "baja" } })
+  const socios = await Socio.find()
     .select("nombre apellidos funcion estado ")
     .sort({ apellidos: 1, nombre: 1 })
     .collation({ locale: "es" })

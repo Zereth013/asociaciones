@@ -95,6 +95,26 @@ describe("AsociadosPage", () => {
     });
   });
 
+  it("oculta las bajas, y las muestra al marcar la casilla", async () => {
+    const { pagina, peticion } = abrir();
+    peticion.flush({
+      socios: [
+        { _id: "1", nombre: "Lía", funcion: "educando", seccion: "Manada", estado: "activo" },
+        { _id: "2", nombre: "Max", funcion: "educando", seccion: null, estado: "baja" },
+      ],
+    });
+    const nombres = () => [...pagina.querySelectorAll("td:first-child")].map((e) => e.textContent.trim());
+    await vi.waitFor(() => {
+      expect(nombres()).toEqual(["Lía"]);
+    });
+    expect(pagina.textContent).toContain("Mostrando 1 de 1");
+
+    pagina.querySelector<HTMLInputElement>("input[type=checkbox]")?.click();
+    await vi.waitFor(() => {
+      expect(nombres()).toEqual(["Lía", "Max"]);
+    });
+  });
+
   it("avisa si la lista no se puede cargar", async () => {
     const { pagina, peticion } = abrir();
     peticion.flush(null, { status: 500, statusText: "Internal Server Error" });

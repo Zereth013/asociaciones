@@ -13,8 +13,12 @@
       <option [value]="seccion" [selected]="seccion === seccionElegida()">{{ seccion }}</option>
     }
   </select>
+  <label>
+    Mostrar bajas
+    <input type="checkbox" #casilla (change)="mostrarBajas.set(casilla.checked)" />
+  </label>
   <!-- MEJORA 11: mientras carga, o si falla, pone «Mostrando 0 de 0», como si no hubiera asociados. -->
-  <p>Mostrando {{ filtrados().length }} de {{ asociados().length }}</p>
+  <p>Mostrando {{ filtrados().length }} de {{ visibles().length }}</p>
   <table>
     <thead>
       <tr>

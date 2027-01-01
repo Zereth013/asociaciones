@@ -13,7 +13,6 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
-- Todavía no se puede ver en el listado a quienes están de baja.
 - Los asociados y las secciones solo los puede consultar un administrador. El acceso de los scouters está acordado, pero no programado.
 - No hay despliegue preparado.
 
@@ -28,7 +27,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/auth/login`            | Abre una sesión en el servidor, identificada con una cookie `HttpOnly` |
 | `POST /api/auth/logout`           | Revoca la sesión y borra la cookie                                     |
 | `GET /api/auth/sesion`            | Devuelve el usuario de la sesión actual                                |
-| `GET /api/socios`                 | Lista los asociados, sin las bajas (solo admin)                        |
+| `GET /api/socios`                 | Lista los asociados, también las bajas (solo admin)                    |
 | `POST /api/socios`                | Da de alta a un asociado en una sección (solo admin)                   |
 | `GET /api/socios/:id`             | Devuelve la ficha de un asociado (solo admin)                          |
 | `PATCH /api/socios/:id`           | Modifica nombre, apellidos o función de un asociado (solo admin)       |
@@ -55,7 +54,7 @@ Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 
 - `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
 - `/inicio`: muestra quién ha entrado y un enlace por cada sección activa, que abre el listado ya filtrado. Permite salir. Sin sesión, redirige a `/acceso`.
-- `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre y un filtro por sección. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
+- `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre, un filtro por sección y una casilla para mostrar las bajas, ocultas por defecto. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
 - `/asociados/nuevo`: formulario de alta, con la sección obligatoria. Al terminar, abre la ficha nueva.
 - `/asociados/:id`: ficha básica de una persona y formulario para modificar su nombre, sus apellidos y su función, con los mismos permisos. También muestra su historial de secciones y permite cambiarla de sección o darla de baja, indicando la fecha.
 
@@ -215,7 +214,7 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 Trabajo previsto, en orden. Nada de esto está implementado salvo lo indicado arriba, y no hay fechas.
 
 1. Crear el primer administrador y entrar en la aplicación desde la web. **Hecho.**
-2. Socios y secciones. **En curso:** hechos el listado, la ficha básica y la modificación.
+2. Socios y secciones. **En curso:** hechos el listado, la ficha básica, las altas, las bajas, las modificaciones y los cambios de sección. Faltan el resto de la ficha, el acceso de los scouters y la pantalla de secciones.
 3. Invitar a las familias.
 4. Actividades y calendario.
 5. Inscripciones y asistencia.

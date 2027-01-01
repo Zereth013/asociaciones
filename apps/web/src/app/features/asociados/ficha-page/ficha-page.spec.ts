@@ -57,7 +57,7 @@ describe("FichaPage", () => {
       campo.dispatchEvent(new Event("input"));
       pagina.querySelector<HTMLButtonElement>("button[type=submit]")?.click();
       const guardado = TestBed.inject(HttpTestingController).expectOne({ method: "PATCH", url: "/api/socios/abc123" });
-      expect(guardado.request.body).toEqual({ nombre, apellidos: "Arce", funcion: "educando" });
+      expect(guardado.request.body).toMatchObject({ nombre, apellidos: "Arce", funcion: "educando" });
       return { pagina, guardado };
     }
 

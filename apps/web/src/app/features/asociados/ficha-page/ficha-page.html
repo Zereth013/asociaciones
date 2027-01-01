@@ -37,6 +37,36 @@
         <option value="educando">Educando</option>
         <option value="scouter">Scouter</option>
       </select>
+      <label for="fechaNacimiento">Fecha de nacimiento</label>
+      <input id="fechaNacimiento" type="date" formControlName="fechaNacimiento" />
+      <label for="numeroAsde">Nº ASDE</label>
+      <input id="numeroAsde" formControlName="numeroAsde" />
+      <label for="dni">DNI</label>
+      <input id="dni" formControlName="dni" />
+
+      <h3>Contacto</h3>
+      <label for="email">Email</label>
+      <input id="email" type="email" formControlName="email" />
+      <label for="telefonos">Teléfonos, separados por comas</label>
+      <input id="telefonos" formControlName="telefonos" />
+      <label for="direccion">Dirección</label>
+      <input id="direccion" formControlName="direccion" />
+      <label for="codigoPostal">Código postal</label>
+      <input id="codigoPostal" formControlName="codigoPostal" />
+      <label for="municipio">Municipio</label>
+      <input id="municipio" formControlName="municipio" />
+
+      <h3>Otros</h3>
+      <label for="tallaCamiseta">Talla de camiseta</label>
+      <input id="tallaCamiseta" formControlName="tallaCamiseta" />
+      <label for="bonoTransporte">Bono de transporte</label>
+      <select id="bonoTransporte" formControlName="bonoTransporte">
+        <option [ngValue]="null">Sin preguntar</option>
+        <option [ngValue]="true">Sí</option>
+        <option [ngValue]="false">No</option>
+      </select>
+      <label for="observaciones">Observaciones (sin datos de salud)</label>
+      <input id="observaciones" formControlName="observaciones" />
       <button type="submit">Guardar</button>
     </form>
 

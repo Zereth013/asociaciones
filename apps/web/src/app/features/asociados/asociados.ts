@@ -19,6 +19,17 @@ export interface FichaAsociado {
   estado: "prueba" | "activo" | "baja";
   fechaAlta: string;
   historial: PeriodoSeccion[];
+  fechaNacimiento?: string | null;
+  numeroAsde?: string;
+  dni?: string;
+  email?: string;
+  telefonos?: string[];
+  direccion?: string;
+  codigoPostal?: string;
+  municipio?: string;
+  tallaCamiseta?: string;
+  bonoTransporte?: boolean | null;
+  observaciones?: string;
 }
 
 export interface CambiosAsociado {
@@ -26,7 +37,19 @@ export interface CambiosAsociado {
   apellidos: string;
   funcion: "educando" | "scouter";
 }
-
+export interface DatosFicha extends CambiosAsociado {
+  fechaNacimiento: string;
+  numeroAsde: string;
+  dni: string;
+  email: string;
+  telefonos: string[];
+  direccion: string;
+  codigoPostal: string;
+  municipio: string;
+  tallaCamiseta: string;
+  bonoTransporte: boolean | null;
+  observaciones: string;
+}
 export interface AltaAsociado extends CambiosAsociado {
   fechaAlta: string;
   seccionId: string;
@@ -57,7 +80,7 @@ export class AsociadosService {
     return respuesta.socio;
   }
 
-  async modificar(id: string, cambios: CambiosAsociado) {
+  async modificar(id: string, cambios: DatosFicha) {
     const respuesta = await firstValueFrom(this.http.patch<{ socio: FichaAsociado }>(`/api/socios/${id}`, cambios));
     return respuesta.socio;
   }

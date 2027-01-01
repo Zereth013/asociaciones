@@ -22,6 +22,17 @@ export class FichaPage implements OnInit {
     nombre: new FormControl("", { nonNullable: true }),
     apellidos: new FormControl("", { nonNullable: true }),
     funcion: new FormControl<"educando" | "scouter">("educando", { nonNullable: true }),
+    fechaNacimiento: new FormControl("", { nonNullable: true }),
+    numeroAsde: new FormControl("", { nonNullable: true }),
+    dni: new FormControl("", { nonNullable: true }),
+    email: new FormControl("", { nonNullable: true }),
+    telefonos: new FormControl("", { nonNullable: true }),
+    direccion: new FormControl("", { nonNullable: true }),
+    codigoPostal: new FormControl("", { nonNullable: true }),
+    municipio: new FormControl("", { nonNullable: true }),
+    tallaCamiseta: new FormControl("", { nonNullable: true }),
+    bonoTransporte: new FormControl<boolean | null>(null),
+    observaciones: new FormControl("", { nonNullable: true }),
   });
   readonly formularioBaja = new FormGroup({
     fechaBaja: new FormControl("", { nonNullable: true }),
@@ -45,6 +56,17 @@ export class FichaPage implements OnInit {
         nombre: persona.nombre,
         apellidos: persona.apellidos ?? "",
         funcion: persona.funcion ?? "educando",
+        fechaNacimiento: persona.fechaNacimiento?.slice(0, 10) ?? "",
+        numeroAsde: persona.numeroAsde ?? "",
+        dni: persona.dni ?? "",
+        email: persona.email ?? "",
+        telefonos: persona.telefonos?.join(", ") ?? "",
+        direccion: persona.direccion ?? "",
+        codigoPostal: persona.codigoPostal ?? "",
+        municipio: persona.municipio ?? "",
+        tallaCamiseta: persona.tallaCamiseta ?? "",
+        bonoTransporte: persona.bonoTransporte ?? null,
+        observaciones: persona.observaciones ?? "",
       });
       this.secciones.set(await this.servicioSecciones.listar());
     } catch {
@@ -56,7 +78,12 @@ export class FichaPage implements OnInit {
     this.error.set(null);
     this.aviso.set(null);
     try {
-      const persona = await this.servicio.modificar(id, this.formulario.getRawValue());
+      const datos = this.formulario.getRawValue();
+      const telefonos = datos.telefonos
+        .split(",")
+        .map((telefono) => telefono.trim())
+        .filter((telefono) => telefono !== "");
+      const persona = await this.servicio.modificar(id, { ...datos, telefonos });
       this.ficha.set(persona);
       this.aviso.set("Cambios guardados correctamente.");
     } catch {
@@ -91,7 +118,7 @@ export class FichaPage implements OnInit {
     try {
       const persona = await this.servicio.activar(id);
       this.ficha.set(persona);
-      this.aviso.set("La persona ya esta activo");
+      this.aviso.set("El asociado ya está activo.");
     } catch {
       this.error.set("No se ha podido pasar a activo.");
     }

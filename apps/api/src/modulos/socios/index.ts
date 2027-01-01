@@ -3,3 +3,5 @@ export { listarSocios } from "./listarSocios.js";
 export { obtenerSocio } from "./obtenerSocio.js";
 
 export { actualizarSocio } from "./actualizarSocio.js";
+
+export { crearSocio } from "./crearSocio.js";

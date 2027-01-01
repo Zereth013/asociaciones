@@ -13,7 +13,7 @@ import { reclamarInvitacion } from "./servicios/reclamarInvitacion.js";
 import { manejadorErrores, rutaNoEncontrada } from "./compartido/http/index.js";
 import { Usuario } from "./models/usuario.js";
 import { AppError } from "./compartido/errores/index.js";
-import { actualizarSocio, listarSocios, obtenerSocio } from "./modulos/socios/index.js";
+import { actualizarSocio, listarSocios, obtenerSocio, crearSocio } from "./modulos/socios/index.js";
 import { listarSecciones } from "./modulos/secciones/index.js";
 
 export const app = express();
@@ -143,6 +143,11 @@ app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req
 app.get("/api/socios", requiereSesion, requiereRol("admin"), async (_req, res) => {
   const socios = await listarSocios();
   res.status(200).json({ socios });
+});
+//dar de alta a un socio
+app.post("/api/socios", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const socio = await crearSocio(req.body);
+  res.status(201).json({ socio });
 });
 //ver datos de un socio en concreto
 app.get("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, res) => {

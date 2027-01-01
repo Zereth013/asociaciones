@@ -289,6 +289,7 @@ Un documento por socio, separado de la ficha para que una consulta normal de `so
 | D-45 | Un scouter ve las fichas de los educandos de su sección, sin modificarlas. Del resto de socios ve nombre, función, sección y salud (D-43). Modifica su propia ficha, salvo función, sección, salud y datos bancarios. Las altas, las bajas y los cambios de sección son del admin. | Mínimo acceso a datos de menores, y cada scouter mantiene al día sus propios datos. |
 | D-46 | El tutor consulta, pero no modifica: pide los cambios al admin. | Un único responsable de que los datos sean correctos. |
 | D-47 | La sección de un scouter sale de la asignación abierta de su ficha, vinculada a su cuenta con `socios.usuarioId`. Sustituye a `secciones.responsableIds` como origen de los permisos. | Con dos fuentes, un cambio a medias dejaría accesos que ya no corresponden. |
+| D-48 | La cuenta de un scouter la crea un admin desde su ficha. La contraseña la genera el servidor y se muestra una sola vez. Concreta D-02, cuyo enlace de invitación queda para las familias. | El admin sigue controlando quién entra, con un solo paso. El admin llega a ver esa contraseña: falta una pantalla para cambiarla. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 

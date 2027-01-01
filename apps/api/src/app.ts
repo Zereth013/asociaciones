@@ -24,6 +24,7 @@ import {
 } from "./modulos/socios/index.js";
 import { listarSecciones } from "./modulos/secciones/index.js";
 import { guardarSalud, obtenerSalud } from "./modulos/salud/index.js";
+import { crearAccesoScouter } from "./modulos/usuarios/index.js";
 
 export const app = express();
 
@@ -196,6 +197,11 @@ app.get("/api/socios/:id/salud", requiereSesion, requiereRol("admin"), async (re
 app.put("/api/socios/:id/salud", requiereSesion, requiereRol("admin"), async (req, res) => {
   const salud = await guardarSalud(String(req.params.id), req.body, String(req.autenticacion?._id));
   res.status(200).json({ salud });
+});
+//dar acceso a un scouter
+app.post("/api/socios/:id/acceso", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const acceso = await crearAccesoScouter(String(req.params.id), req.body);
+  res.status(201).json({ acceso });
 });
 // Siempre al final: Express recorre las rutas en el orden en que se registran.
 app.use(rutaNoEncontrada);

@@ -20,11 +20,12 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/socios/:id/activar`    | Sesión de admin                   | Pasa a un asociado de prueba a activo    |
 | `GET /api/socios/:id/salud`       | Sesión de admin                   | Devuelve los datos de salud              |
 | `PUT /api/socios/:id/salud`       | Sesión de admin                   | Guarda los datos de salud                |
+| `POST /api/socios/:id/acceso`     | Sesión de admin                   | Crea la cuenta de un scouter             |
 | `GET /api/secciones`              | Sesión de admin                   | Lista las secciones activas, en su orden |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 
-No hay todavía rutas para crear usuarios, invitaciones, secciones ni actividades.
+No hay todavía rutas para crear cuentas que no sean de scouter, invitaciones, secciones ni actividades.
 
 ## Generalidades
 
@@ -128,17 +129,18 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 ## Asociados
 
-Las nueve rutas exigen una sesión de administrador.
+Las diez rutas exigen una sesión de administrador.
 
 - **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). Incluye las bajas; la web las oculta por defecto.
 - **`POST /api/socios`** exige `nombre`, `apellidos`, `funcion`, `fechaAlta` (`AAAA-MM-DD`) y `seccionId`, y no admite ningún otro campo. Responde `201` con la ficha, en estado `prueba`. Crea a la persona y abre su asignación a la sección en la misma transacción: si algo falla, no se guarda nada.
 - **`GET /api/socios/:id`** responde `200` con `{"socio":{...}}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado`, `fechaAlta` e `historial`: una lista de `{seccion, fechaInicio, fechaFin}`, de la más reciente a la más antigua, con `fechaFin: null` en la sección actual. Incluye también los datos personales y de contacto que se modifican con `PATCH`; los que no se hayan rellenado nunca pueden faltar.
 - **`PATCH /api/socios/:id`** admite `nombre` (1 a 80 caracteres), `apellidos` (1 a 120) y `funcion` (`educando` o `scouter`); `fechaNacimiento` (`AAAA-MM-DD`), `numeroAsde`, `dni`, `email`, `direccion`, `codigoPostal`, `municipio`, `tallaCamiseta` y `observaciones`, que se vacían con `""`; `telefonos` (lista de hasta cinco) y `bonoTransporte` (`true`, `false` o `null` si no se ha preguntado). Todos son opcionales. El formato del DNI no se comprueba. Responde `200` con la ficha actualizada, como la ruta anterior. Cualquier otro campo se rechaza, también `estado`: dar de baja es una operación aparte, porque además cierra la sección.
-- **`POST /api/socios/:id/baja`** exige `fechaBaja` (`AAAA-MM-DD`). En una misma transacción pone el estado `baja` y cierra con esa fecha la asignación a la sección. Responde `200` con la ficha. No borra a la persona ni su historial. El borrado al mes (D-20) no está programado.
+- **`POST /api/socios/:id/baja`** exige `fechaBaja` (`AAAA-MM-DD`). En una misma transacción pone el estado `baja` y cierra con esa fecha la asignación a la sección. Responde `200` con la ficha. Si tiene cuenta, la desactiva y deja de poder entrar. No borra a la persona ni su historial. El borrado al mes (D-20) no está programado.
 - **`POST /api/socios/:id/seccion`** exige `seccionId` y `fecha` (`AAAA-MM-DD`). En una misma transacción cierra la asignación actual y abre la nueva con esa fecha. Responde `200` con la ficha. Si hay dos cambios simultáneos, solo queda una sección abierta.
 - **`POST /api/socios/:id/activar`** no lleva cuerpo. Pasa de `prueba` a `activo` y responde `200` con la ficha. No cambia la sección (D-13). Desde cualquier otro estado responde `409`.
 - **`GET /api/socios/:id/salud`** responde `200` con `{"salud":{...}}`: `alergiasAlimentarias`, `otrasAlergias`, `informacionMedica`, `medicacion` y `updatedAt`, o `{"salud":null}` si nunca se ha rellenado. Estos datos no aparecen en ninguna otra ruta (D-43).
 - **`PUT /api/socios/:id/salud`** exige los cuatro textos, de hasta 1000 caracteres; `""` los deja vacíos. Sustituye los anteriores, apunta qué usuario los cambió y responde como el `GET`.
+- **`POST /api/socios/:id/acceso`** exige `email`. Crea una cuenta con rol `responsable`, la vincula a la ficha y responde `201` con `{"acceso":{"email":"...","password":"..."}}`. La contraseña la genera el servidor y solo se devuelve esta vez: en la base queda su hash. Si la ficha no es de un scouter, está de baja o ya tiene cuenta, no se crea nada.
 
 | Situación                                 | Código                | HTTP | Mensaje                      |
 | ----------------------------------------- | --------------------- | ---: | ---------------------------- |
@@ -147,6 +149,8 @@ Las nueve rutas exigen una sesión de administrador.
 | La baja es anterior a la entrada en la sección | `FECHA_NO_VALIDA` |  400 | La baja no puede ser anterior a la entrada en la sección |
 | La sección elegida es la actual, o la fecha es anterior a la de entrada | `CAMBIO_NO_VALIDO` |  400 | Elige otra sección y una fecha no anterior a la de entrada |
 | Baja o cambio de sección de quien ya está de baja | `SOCIO_NO_DISPONIBLE` |  409 | El asociado ya está de baja / El asociado está de baja |
+| Dar acceso a quien no es scouter, está de baja o ya tiene cuenta | `SOCIO_NO_DISPONIBLE` |  409 | Solo se da acceso a scouters de alta y sin cuenta |
+| El correo del acceso ya tiene cuenta      | `CORREO_DUPLICADO`    |  409 | Ya existe una cuenta con ese correo |
 | Activar a quien no está en prueba         | `SOCIO_NO_DISPONIBLE` |  409 | El asociado no está en prueba |
 | La sección no existe o está desactivada   | `SECCION_NO_ENCONTRADA` |  404 | No se encontró la sección  |
 

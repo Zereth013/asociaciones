@@ -4,6 +4,7 @@ import { AppError } from "../../compartido/errores/index.js";
 import { AsignacionSeccion } from "../../models/asignacionSeccion.js";
 import { Socio } from "../../models/socio.js";
 import { obtenerSocio } from "./obtenerSocio.js";
+import { Usuario } from "../../models/usuario.js";
 
 const esquema = z.strictObject({ fechaBaja: z.iso.date() });
 
@@ -34,6 +35,10 @@ export async function darDeBaja(id: string, cuerpo: unknown) {
     );
     if (!asignacion) {
       throw new AppError("FECHA_NO_VALIDA", 400, "La baja no puede ser anterior a la entrada en la sección");
+    }
+
+    if (socio.usuarioId) {
+      await Usuario.updateOne({ _id: socio.usuarioId }, { $set: { activo: false } }, { session });
     }
   });
 

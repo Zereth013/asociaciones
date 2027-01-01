@@ -1,6 +1,6 @@
 # Módulo de asociados: comportamiento y permisos
 
-**Estado:** requisitos acordados el 25/12/2026. Está implementado, solo para administradores: el listado, con búsqueda por nombre y filtro por sección; una ficha con nombre, apellidos, función, estado y fecha de alta; y, solo en la API, la modificación del nombre, los apellidos y la función. Falta todo lo demás, incluidos las altas, las bajas, el resto de la ficha y el acceso de los scouters.
+**Estado:** requisitos acordados el 25/12/2026. Está implementado, solo para administradores: el listado, con búsqueda por nombre y filtro por sección; una ficha con nombre, apellidos, función, estado y fecha de alta; y la modificación del nombre, los apellidos y la función. Falta todo lo demás, incluidos las altas, las bajas, el resto de la ficha y el acceso de los scouters.
 
 Describe qué debe hacer el módulo y quién ve qué. Los campos y las colecciones están en el [modelo de datos](modelo/README.md). En pantalla se dice «asociado»; en el código y en la base, `socio`.
 

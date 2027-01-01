@@ -13,7 +13,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
-- La web solo consulta: la API ya permite modificar a un asociado, pero todavía no hay formulario. Tampoco tiene estilos, más allá de los colores y la letra de base.
+- Todavía no se puede dar de alta ni de baja a un asociado, ni cambiarlo de sección.
 - Los asociados y las secciones solo los puede consultar un administrador. El acceso de los scouters está acordado, pero no programado.
 - No hay despliegue preparado.
 
@@ -53,7 +53,7 @@ Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 - `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
 - `/inicio`: muestra quién ha entrado y un enlace por cada sección activa, que abre el listado ya filtrado. Permite salir. Sin sesión, redirige a `/acceso`.
 - `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre y un filtro por sección. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
-- `/asociados/:id`: ficha básica de una persona, con los mismos permisos.
+- `/asociados/:id`: ficha básica de una persona y formulario para modificar su nombre, sus apellidos y su función, con los mismos permisos.
 
 ## Tecnologías
 
@@ -211,7 +211,7 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 Trabajo previsto, en orden. Nada de esto está implementado salvo lo indicado arriba, y no hay fechas.
 
 1. Crear el primer administrador y entrar en la aplicación desde la web. **Hecho.**
-2. Socios y secciones. **En curso:** hechos el listado, la ficha básica y, en la API, la modificación.
+2. Socios y secciones. **En curso:** hechos el listado, la ficha básica y la modificación.
 3. Invitar a las familias.
 4. Actividades y calendario.
 5. Inscripciones y asistencia.

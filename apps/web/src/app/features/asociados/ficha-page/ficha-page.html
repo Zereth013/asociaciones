@@ -8,6 +8,22 @@
     <p>Función: {{ persona.funcion }}</p>
     <p>Estado: {{ persona.estado }}</p>
     <p>Fecha de alta: {{ persona.fechaAlta | date: "dd/MM/yyyy" }}</p>
+    <form class="caja" [formGroup]="formulario" (ngSubmit)="guardar(persona._id)">
+      <h2>Modificar ficha</h2>
+      <label for="nombre">Nombre</label>
+      <input id="nombre" formControlName="nombre" />
+      <label for="apellidos">Apellidos</label>
+      <input id="apellidos" formControlName="apellidos" />
+      <label for="funcion">Función</label>
+      <select id="funcion" formControlName="funcion">
+        <option value="educando">Educando</option>
+        <option value="scouter">Scouter</option>
+      </select>
+      <button type="submit">Guardar</button>
+      @if (aviso()) {
+        <p role="status">{{ aviso() }}</p>
+      }
+    </form>
   }
 
   <a routerLink="/asociados">Volver al listado</a>

@@ -1,12 +1,14 @@
-@if (error()) {
-  <p role="alert">{{ error() }}</p>
-}
+<section class="contenido">
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
 
-@if (ficha(); as persona) {
-  <h1>{{ persona.nombre }} {{ persona.apellidos }}</h1>
-  <p>Función: {{ persona.funcion }}</p>
-  <p>Estado: {{ persona.estado }}</p>
-  <p>Fecha de alta: {{ persona.fechaAlta | date: "dd/MM/yyyy" }}</p>
-}
+  @if (ficha(); as persona) {
+    <h1>{{ persona.nombre }} {{ persona.apellidos }}</h1>
+    <p>Función: {{ persona.funcion }}</p>
+    <p>Estado: {{ persona.estado }}</p>
+    <p>Fecha de alta: {{ persona.fechaAlta | date: "dd/MM/yyyy" }}</p>
+  }
 
-<a routerLink="/asociados">Volver al listado</a>
+  <a routerLink="/asociados">Volver al listado</a>
+</section>

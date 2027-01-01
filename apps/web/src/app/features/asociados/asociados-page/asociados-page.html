@@ -1,39 +1,40 @@
-<h1>Asociados</h1>
-
-@if (error()) {
-  <p role="alert">{{ error() }}</p>
-}
-<label for="busqueda">Buscar por nombre</label>
-<input id="busqueda" type="search" #campo (input)="busqueda.set(campo.value)" />
-<label for="seccion">Sección</label>
-<select id="seccion" #desplegable (change)="seccionElegida.set(desplegable.value)">
-  <option value="">Todas</option>
-  @for (seccion of secciones(); track seccion) {
-    <option [value]="seccion" [selected]="seccion === seccionElegida()">{{ seccion }}</option>
+<section class="contenido">
+  <h1>Asociados</h1>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
   }
-</select>
-<!-- MEJORA 11: mientras carga, o si falla, pone «Mostrando 0 de 0», como si no hubiera asociados. -->
-<p>Mostrando {{ filtrados().length }} de {{ asociados().length }}</p>
-<table>
-  <thead>
-    <tr>
-      <th>Nombre</th>
-      <th>Función</th>
-      <th>Sección</th>
-      <th>Estado</th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (asociado of filtrados(); track asociado._id) {
-      <tr>
-        <td>
-          <a [routerLink]="['/asociados', asociado._id]">{{ asociado.nombre }} {{ asociado.apellidos }}</a>
-        </td>
-        <td>{{ asociado.funcion }}</td>
-        <td>{{ asociado.seccion ?? "Sin sección" }}</td>
-        <td>{{ asociado.estado }}</td>
-      </tr>
+  <label for="busqueda">Buscar por nombre</label>
+  <input id="busqueda" type="search" #campo (input)="busqueda.set(campo.value)" />
+  <label for="seccion">Sección</label>
+  <select id="seccion" #desplegable (change)="seccionElegida.set(desplegable.value)">
+    <option value="">Todas</option>
+    @for (seccion of secciones(); track seccion) {
+      <option [value]="seccion" [selected]="seccion === seccionElegida()">{{ seccion }}</option>
     }
-  </tbody>
-</table>
-<a routerLink="/inicio">Inicio</a>
+  </select>
+  <!-- MEJORA 11: mientras carga, o si falla, pone «Mostrando 0 de 0», como si no hubiera asociados. -->
+  <p>Mostrando {{ filtrados().length }} de {{ asociados().length }}</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Función</th>
+        <th>Sección</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (asociado of filtrados(); track asociado._id) {
+        <tr>
+          <td>
+            <a [routerLink]="['/asociados', asociado._id]">{{ asociado.nombre }} {{ asociado.apellidos }}</a>
+          </td>
+          <td>{{ asociado.funcion }}</td>
+          <td>{{ asociado.seccion ?? "Sin sección" }}</td>
+          <td>{{ asociado.estado }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <a routerLink="/inicio">Inicio</a>
+</section>

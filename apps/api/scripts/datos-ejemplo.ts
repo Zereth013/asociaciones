@@ -9,7 +9,7 @@ import { type EstadoSocio, type FuncionSocio, Socio } from "../src/models/socio.
  * Llena la base de desarrollo con secciones y asociados inventados.
  * No borra nada: si ya hay secciones o asociados, se niega.
  */
-const SECCIONES = ["Castores", "Manada", "Scouts"];
+const SECCIONES = ["Castores", "Manada", "Tropa", "Escultas", "Clan"];
 
 const SOCIOS: [nombre: string, apellidos: string, funcion: FuncionSocio, estado: EstadoSocio, seccion: number][] = [
   ["Lía", "Ejemplo Arce", "educando", "activo", 0],
@@ -20,6 +20,8 @@ const SOCIOS: [nombre: string, apellidos: string, funcion: FuncionSocio, estado:
   ["Izan", "Prueba Cano", "educando", "baja", 2],
   ["Marta", "Simulada Vega", "scouter", "activo", 0],
   ["Hugo", "Supuesto Rey", "scouter", "activo", 1],
+  ["Nora", "Ejemplo Luna", "educando", "activo", 3],
+  ["Leo", "Ficticio Mora", "educando", "prueba", 4],
 ];
 
 try {

@@ -1,15 +1,17 @@
-<h1>Inicio</h1>
-<p>Has entrado como {{ usuario()?.email }}</p>
-<h2>Secciones</h2>
-<ul>
-  @for (seccion of secciones(); track seccion._id) {
-    <li>
-      <a routerLink="/asociados" [queryParams]="{ seccion: seccion.nombre }">{{ seccion.nombre }}</a>
-    </li>
+<section class="contenido">
+  <h1>Inicio</h1>
+  <p>Has entrado como {{ usuario()?.email }}</p>
+  <h2>Secciones</h2>
+  <ul class="tarjetas">
+    @for (seccion of secciones(); track seccion._id) {
+      <li>
+        <a routerLink="/asociados" [queryParams]="{ seccion: seccion.nombre }">{{ seccion.nombre }}</a>
+      </li>
+    }
+  </ul>
+  <a routerLink="/asociados">Todos los asociados</a>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
   }
-</ul>
-<a routerLink="/asociados">Todos los asociados</a>
-@if (error()) {
-  <p role="alert">{{ error() }}</p>
-}
-<button type="button" (click)="salir()">Salir</button>
+  <button type="button" (click)="salir()">Salir</button>
+</section>

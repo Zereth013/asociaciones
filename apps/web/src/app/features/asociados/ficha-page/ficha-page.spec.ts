@@ -25,6 +25,10 @@ describe("FichaPage", () => {
         funcion: "educando",
         estado: "activo",
         fechaAlta: "2026-09-15T00:00:00.000Z",
+        historial: [
+          { seccion: "Tropa", fechaInicio: "2027-01-01T00:00:00.000Z", fechaFin: null },
+          { seccion: "Manada", fechaInicio: "2025-10-02T00:00:00.000Z", fechaFin: "2027-01-01T00:00:00.000Z" },
+        ],
       },
     });
 
@@ -32,11 +36,13 @@ describe("FichaPage", () => {
       expect(pagina.querySelector("h1")?.textContent).toBe("Lía Arce");
     });
     expect(pagina.textContent).toContain("15/09/2026");
+    const periodos = Array.from(pagina.querySelectorAll("li"), (li) => li.textContent?.trim());
+    expect(periodos).toEqual(["Tropa: desde el 01/01/2027", "Manada: del 02/10/2025 al 01/01/2027"]);
   });
 
   describe("al modificar", () => {
     const socio = { _id: "abc123", nombre: "Lía", apellidos: "Arce", funcion: "educando", estado: "activo" };
-    const ficha = { ...socio, fechaAlta: "2026-09-15T00:00:00.000Z" };
+    const ficha = { ...socio, fechaAlta: "2026-09-15T00:00:00.000Z", historial: [] };
 
     async function guardarCon(nombre: string) {
       const { pagina, peticion } = await abrir();
@@ -84,6 +90,7 @@ describe("FichaPage", () => {
       funcion: "educando",
       estado: "activo",
       fechaAlta: "2026-09-15T00:00:00.000Z",
+      historial: [],
     };
 
     async function enviarBaja() {

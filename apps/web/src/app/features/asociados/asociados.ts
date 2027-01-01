@@ -18,6 +18,7 @@ export interface FichaAsociado {
   funcion: "educando" | "scouter";
   estado: "prueba" | "activo" | "baja";
   fechaAlta: string;
+  historial: PeriodoSeccion[];
 }
 
 export interface CambiosAsociado {
@@ -29,6 +30,12 @@ export interface CambiosAsociado {
 export interface AltaAsociado extends CambiosAsociado {
   fechaAlta: string;
   seccionId: string;
+}
+
+export interface PeriodoSeccion {
+  seccion: string | null;
+  fechaInicio: string;
+  fechaFin: string | null;
 }
 
 @Injectable({ providedIn: "root" })

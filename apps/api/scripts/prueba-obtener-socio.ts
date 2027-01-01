@@ -4,6 +4,8 @@ import { after, test } from "node:test";
 import { conectarBdPruebas, desconectarBd, reiniciarBdPruebas } from "./_db-pruebas.js";
 import { app } from "../src/app.js";
 import { SESION_COOKIE } from "../src/config/cookies.js";
+import { AsignacionSeccion } from "../src/models/asignacionSeccion.js";
+import { Seccion } from "../src/models/seccion.js";
 import { Socio } from "../src/models/socio.js";
 import { crearAdministrador } from "../src/modulos/usuarios/index.js";
 
@@ -27,6 +29,17 @@ const ana = await Socio.create({
   fechaAlta: new Date("2026-09-15"),
 });
 
+const [manada, tropa] = await Seccion.create([
+  { nombre: "Manada", orden: 1 },
+  { nombre: "Tropa", orden: 2 },
+]);
+const otra = await Socio.create({ nombre: "Noa", apellidos: "Gil", fechaAlta: "2026-09-15" });
+await AsignacionSeccion.create([
+  { socioId: ana._id, seccionId: manada._id, fechaInicio: "2026-09-15", fechaFin: "2027-01-01" },
+  { socioId: ana._id, seccionId: tropa._id, fechaInicio: "2027-01-01" },
+  { socioId: otra._id, seccionId: manada._id, fechaInicio: "2026-09-15" },
+]);
+
 const acceso = await fetch(`${url}/auth/login`, {
   method: "POST",
   headers: { "content-type": "application/json" },
@@ -40,7 +53,7 @@ assert.ok(cookie);
 
 const pedir = (id: string) => fetch(`${url}/socios/${id}`, { headers: { cookie } });
 
-test("devuelve los datos de la persona pedida, y nada más", async () => {
+test("devuelve los datos y el historial de la persona pedida, y nada más", async () => {
   const respuesta = await pedir(ana._id.toString());
 
   assert.equal(respuesta.status, 200);
@@ -52,6 +65,10 @@ test("devuelve los datos de la persona pedida, y nada más", async () => {
       funcion: "educando",
       estado: "activo",
       fechaAlta: "2026-09-15T00:00:00.000Z",
+      historial: [
+        { seccion: "Tropa", fechaInicio: "2027-01-01T00:00:00.000Z", fechaFin: null },
+        { seccion: "Manada", fechaInicio: "2026-09-15T00:00:00.000Z", fechaFin: "2027-01-01T00:00:00.000Z" },
+      ],
     },
   });
 });

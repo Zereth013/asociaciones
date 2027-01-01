@@ -8,6 +8,19 @@
     <p>Función: {{ persona.funcion }}</p>
     <p>Estado: {{ persona.estado }}</p>
     <p>Fecha de alta: {{ persona.fechaAlta | date: "dd/MM/yyyy" }}</p>
+    <h2>Secciones</h2>
+    <ul>
+      @for (periodo of persona.historial; track $index) {
+        <li>
+          @if (periodo.fechaFin) {
+            {{ periodo.seccion }}: del {{ periodo.fechaInicio | date: "dd/MM/yyyy" }} al
+            {{ periodo.fechaFin | date: "dd/MM/yyyy" }}
+          } @else {
+            {{ periodo.seccion }}: desde el {{ periodo.fechaInicio | date: "dd/MM/yyyy" }}
+          }
+        </li>
+      }
+    </ul>
     <form class="caja" [formGroup]="formulario" (ngSubmit)="guardar(persona._id)">
       <h2>Modificar ficha</h2>
       <label for="nombre">Nombre</label>

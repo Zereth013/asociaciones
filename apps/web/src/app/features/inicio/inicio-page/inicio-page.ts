@@ -24,8 +24,7 @@ export class InicioPage implements OnInit {
       const lista = await this.servicio.listar();
       this.secciones.set(lista);
     } catch {
-      // MEJORA 7: «Inténtalo» lleva tilde.
-      this.error.set("No se han podido cargar las secciones. Intentalo de nuevo.");
+      this.error.set("No se han podido cargar las secciones. Inténtalo de nuevo.");
     }
   }
 

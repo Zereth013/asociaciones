@@ -25,12 +25,15 @@ export class AccesoPage {
       await this.sesion.entrar(email, password);
       await this.router.navigateByUrl("inicio");
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 401) {
-        this.error.set("Correo o contraseña incorrectos");
+      const estado = error instanceof HttpErrorResponse ? error.status : 0;
+      if (estado === 401) {
+        this.error.set("Correo o contraseña incorrectos.");
+      } else if (estado === 400) {
+        this.error.set("Revisa el correo y la contraseña. Debe tener al menos 8 caracteres.");
+      } else if (estado === 403) {
+        this.error.set("Tu cuenta está desactivada. Contacta con la asociación.");
       } else {
-        // MEJORA 4: aquí caen también la contraseña de menos de 8 caracteres (400) y la cuenta desactivada (403).
-        // «Inténtalo de nuevo» no ayuda en esos dos casos.
-        this.error.set("No se ha podido entrar. Inténtalo de nuevo");
+        this.error.set("No se ha podido entrar. Inténtalo de nuevo más tarde.");
       }
     }
   }

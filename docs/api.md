@@ -30,8 +30,8 @@ No hay todavía rutas para crear usuarios, invitaciones, socios, secciones ni ac
 | ------------------------------------------------------- | --------------------- | ----------: | --------------------------- |
 | La ruta no existe, o no admite ese método               | `RUTA_NO_ENCONTRADA`  |         404 | La ruta no existe           |
 | Cuerpo o URL que no se puede leer (p. ej. JSON erróneo) | `DATOS_INVALIDOS`     |         400 | Datos de entrada no válidos |
-| Cuerpo de más de 100 kB                                 | `DATOS_INVALIDOS`     |         413 | Datos de entrada no válidos |
-| Fallo inesperado                                        | `ERROR_INTERNO`       |         500 | Error interno               |
+| Cuerpo de más de 100 kB                                 | `DATOS_INVALIDOS`     |         400 | Datos de entrada no válidos |
+| Fallo inesperado                                        | `ERROR_INTERNO`       |         403 | Error interno               |
 
 ## Iniciar sesión: `POST /api/auth/login`
 

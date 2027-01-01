@@ -25,7 +25,8 @@ Elijo un backend de Node.js dividido en módulos con fronteras claras y se despl
 ### Qué ganamos
 
 - Modularidad, podemos extraer módulos sin tener grandes errores en el proyecto.
-- Fácil de ampliar: para añadir una función nueva, solo hay que añadir su módulo.- Testeo más fácil y sencillo.
+- Fácil de ampliar: para añadir una función nueva, solo hay que añadir su módulo.
+- Testeo más fácil y sencillo.
 - Depuración más sencilla.
 
 Ejemplo: añadí secciones sin tener que tocar socios.

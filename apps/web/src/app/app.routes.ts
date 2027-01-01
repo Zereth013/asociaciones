@@ -2,8 +2,7 @@ import { Routes } from "@angular/router";
 import { sesionGuard } from "./core/sesion/sesion-guard";
 
 export const routes: Routes = [
-  // MEJORA 9: la raíz lleva siempre a /acceso, aunque ya tengas la sesión abierta.
-  { path: "", redirectTo: "acceso", pathMatch: "full" },
+  { path: "", redirectTo: "inicio", pathMatch: "full" },
   {
     path: "acceso",
     loadComponent: () => import("./features/acceso/acceso-page/acceso-page").then((m) => m.AccesoPage),
@@ -23,5 +22,8 @@ export const routes: Routes = [
     canActivate: [sesionGuard],
     loadComponent: () => import("./features/asociados/ficha-page/ficha-page").then((m) => m.FichaPage),
   },
-  // MEJORA 5: falta una ruta "**" aquí, la última, para las direcciones que no existen.
+  {
+    path: "**",
+    redirectTo: "inicio",
+  },
 ];

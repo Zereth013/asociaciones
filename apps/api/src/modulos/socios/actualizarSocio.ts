@@ -10,8 +10,10 @@ const esquema = z
     apellidos: z.string().trim().min(1).max(120),
     funcion: z.enum(["educando", "scouter"]),
   })
-  // MEJORA 8: un cuerpo vacío {} responde 200 sin cambiar nada. En actualizarSeccion.ts está resuelto con .refine().
-  .partial();
+  .partial()
+  .refine((datos) => Object.keys(datos).length > 0, {
+    message: "Debes indicar al menos un campo a actualizar",
+  });
 
 export async function actualizarSocio(id: string, cuerpo: unknown) {
   const datos = esquema.safeParse(cuerpo);

@@ -9,6 +9,7 @@ import { AsignacionSeccion } from "../src/models/asignacionSeccion.js";
 import { Seccion } from "../src/models/seccion.js";
 import { Socio } from "../src/models/socio.js";
 import { type Rol, Usuario } from "../src/models/usuario.js";
+import { listarSocios } from "../src/modulos/socios/index.js";
 
 /** `GET /api/socios`: el listado de asociados, de momento solo para administradores. */
 await conectarBdPruebas();
@@ -81,4 +82,16 @@ test("sin sesión responde 401", async () => {
 test("quien no es administrador recibe 403", async () => {
   const respuesta = await fetch(`${url}/socios`, { headers: { cookie: await entrarComo("responsable") } });
   assert.equal(respuesta.status, 403);
+});
+
+test("ordena los apellidos en español, sin separar tildes ni minúsculas", async () => {
+  await Socio.deleteMany({});
+  await Socio.create(
+    ["Zapata", "Álvarez", "casas", "Ñíguez", "Nuño", "Ortiz"].map((apellidos) => ({ nombre: "Eva", apellidos })),
+  );
+  const socios = await listarSocios();
+  assert.deepStrictEqual(
+    socios.map((socio) => socio.apellidos),
+    ["Álvarez", "casas", "Nuño", "Ñíguez", "Ortiz", "Zapata"],
+  );
 });

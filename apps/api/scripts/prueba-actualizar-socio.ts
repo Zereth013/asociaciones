@@ -60,6 +60,7 @@ test("rechaza datos no válidos y campos que no se pueden tocar aquí", async ()
   const antes = await Socio.findById(id).orFail().lean();
   // El estado no se cambia desde la ficha: una baja también tiene que cerrar la sección.
   for (const cambios of [
+    {},
     { nombre: "   " },
     { funcion: "jefe" },
     { estado: "baja" },

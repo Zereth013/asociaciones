@@ -31,4 +31,12 @@ describe("sesionGuard", () => {
 
     expect(TestBed.inject(Router).url).toBe("/inicio");
   });
+
+  it("si la API no responde lleva a la página de acceso, en vez de quedarse en blanco", async () => {
+    const { navegacion, peticion } = await abrirInicio();
+    peticion.flush(null, { status: 503, statusText: "Service Unavailable" });
+    await navegacion;
+
+    expect(TestBed.inject(Router).url).toBe("/acceso");
+  });
 });

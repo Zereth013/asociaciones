@@ -85,4 +85,15 @@ export class FichaPage implements OnInit {
       this.error.set("No se ha podido cambiar de sección. Revisa la sección y la fecha.");
     }
   }
+  async activar(id: string){
+    this.error.set(null);
+    this.aviso.set(null);
+    try{
+      const persona = await this.servicio.activar(id);
+      this.ficha.set(persona);
+      this.aviso.set("La persona ya esta activo")
+    } catch {
+      this.error.set("No se ha podido pasar a activo.");
+    }
+  }
 }

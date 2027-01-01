@@ -73,4 +73,9 @@ export class AsociadosService {
     );
     return respuesta.socio;
   }
+
+  async activar(id: string){
+    const respuesta = await firstValueFrom(this.http.post<{ socio : FichaAsociado }>(`/api/socios/${id}/activar`, {}));
+    return respuesta.socio;
+  }
 }

@@ -9,7 +9,7 @@
     <h1>{{ persona.nombre }} {{ persona.apellidos }}</h1>
     <p>Función: {{ persona.funcion }}</p>
     <p>Estado: {{ persona.estado }}</p>
-    @if (persona .estado === "prueba") {
+    @if (persona.estado === "prueba") {
       <button type="button" (click)="activar(persona._id)">Pasar a activo</button>
     }
     <p>Fecha de alta: {{ persona.fechaAlta | date: "dd/MM/yyyy" }}</p>

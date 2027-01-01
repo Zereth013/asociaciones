@@ -2,18 +2,19 @@
 
 ## Descripción del proyecto
 
-Plataforma de gestión de asociaciones: socios, familias, secciones y actividades. El primer caso es un grupo scout local, y el modelo pretende poder adaptarse a otras asociaciones. Es un proyecto personal que además sirve para aprender ingeniería de software.
+Plataforma de gestión de asociaciones: socios, familias, secciones y actividades. El primer caso es un grupo scout local, y el modelo pretende poder adaptarse a otras asociaciones. Es un trabajo de curso y, a la vez, un proyecto personal con el que aprender ingeniería de software.
 
 ## Estado actual
 
-**Desarrollo temprano. No está listo para un uso real.** La API cubre unas primeras operaciones de autenticación, invitaciones y secciones. La aplicación web permite entrar, ver el listado de asociados y salir.
+**Desarrollo temprano. No está listo para un uso real.** La API cubre la autenticación, el reclamo de invitaciones y unas primeras operaciones con asociados y secciones. La aplicación web permite entrar, elegir una sección, ver el listado y la ficha de los asociados, y salir.
 
 ### Limitaciones conocidas
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
-- La web no tiene estilos y su página de inicio solo muestra el correo de quien ha entrado.
+- La web solo consulta: la API ya permite modificar a un asociado, pero todavía no hay formulario. Tampoco tiene estilos, más allá de los colores y la letra de base.
+- Los asociados y las secciones solo los puede consultar un administrador. El acceso de los scouters está acordado, pero no programado.
 - No hay despliegue preparado.
 
 ## Funcionalidad implementada
@@ -50,7 +51,7 @@ Hay modelos de Mongoose para usuarios, tutores, socios, secciones, asignaciones 
 Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 
 - `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
-- `/inicio`: muestra quién ha entrado y permite salir. Sin sesión, redirige a `/acceso`.
+- `/inicio`: muestra quién ha entrado y un enlace por cada sección activa, que abre el listado ya filtrado. Permite salir. Sin sesión, redirige a `/acceso`.
 - `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre y un filtro por sección. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
 - `/asociados/:id`: ficha básica de una persona, con los mismos permisos.
 
@@ -71,13 +72,15 @@ Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 .
 ├── apps/
 │   ├── api/
-│   │   ├── scripts/        # pruebas de la API (prueba-*.ts)
+│   │   ├── scripts/        # pruebas de la API (prueba-*.ts) y datos de ejemplo
 │   │   └── src/
 │   │       ├── compartido/ # código común: configuración, base de datos y errores
 │   │       ├── config/     # cookie de sesión
+│   │       ├── herramientas/ # comandos: crear administrador e índices
 │   │       ├── middleware/ # comprobación de sesión y rol
 │   │       ├── models/     # modelos de Mongoose
-│   │       ├── servicios/  # operaciones de negocio
+│   │       ├── modulos/    # código nuevo, por módulos: socios, secciones y usuarios
+│   │       ├── servicios/  # operaciones anteriores a los módulos
 │   │       ├── app.ts      # rutas
 │   │       └── server.ts   # arranque
 │   └── web/                # aplicación Angular
@@ -85,7 +88,8 @@ Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 │   ├── adr/                # decisiones de arquitectura
 │   ├── modelo/             # modelo de datos y decisiones numeradas
 │   ├── operacion/          # MongoDB: persistencia, copias, índices
-│   └── api.md              # referencia de la API HTTP
+│   ├── api.md              # referencia de la API HTTP
+│   └── asociados.md        # comportamiento y permisos del módulo de asociados
 ├── .github/workflows/      # integración continua
 └── docker-compose.yml      # MongoDB para desarrollo y pruebas
 ```
@@ -167,8 +171,8 @@ npm test
 
 `npm test` ejecuta las pruebas de la API y después las de la web.
 
-- **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), la edición y el borrado de secciones, y los índices al arrancar.
-- **Web:** pruebas unitarias del componente raíz, del error de credenciales, de la protección de la página de inicio y del listado de asociados. No necesitan base de datos.
+- **API:** pruebas de integración contra un MongoDB real, un archivo cada vez. Cubren la configuración, login y logout, la comprobación de sesión y rol, el reclamo de invitaciones (también simultáneo y con una transacción reintentada), el listado, la edición y el borrado de secciones, el listado, la ficha y la modificación de asociados, la creación de administradores, y los índices al arrancar.
+- **Web:** pruebas unitarias del componente raíz, del error de credenciales, de la protección de la página de inicio, de sus enlaces a las secciones, y del listado y la ficha de los asociados. No necesitan base de datos.
 
 **Las pruebas de la API borran todos los datos de la base que usan.** Leen `apps/api/.env.pruebas`, que apunta a `mongo-pruebas` (puerto `27019`, datos en memoria), y se niegan a usar una base cuyo nombre no termine en `_pruebas` o `_pruebas_rs`. Las variables ya definidas en tu terminal tienen prioridad sobre ese archivo.
 
@@ -206,10 +210,14 @@ En cada subida y en cada _pull request_, [GitHub Actions](.github/workflows/ci.y
 
 Trabajo previsto, en orden. Nada de esto está implementado salvo lo indicado arriba, y no hay fechas.
 
-1. Crear el primer administrador y entrar en la aplicación desde la web.
-2. Socios y secciones.
+1. Crear el primer administrador y entrar en la aplicación desde la web. **Hecho.**
+2. Socios y secciones. **En curso:** hechos el listado, la ficha básica y, en la API, la modificación.
 3. Invitar a las familias.
 4. Actividades y calendario.
 5. Inscripciones y asistencia.
-6. Preparación para datos reales: límite de intentos en el login, verificación del correo, privacidad y despliegue.
-7. Pedidos, cuotas y rondas (fuera de la primera versión).
+6. Pedidos: catálogo, estado y exportación.
+7. Avisos y documentos.
+8. Panel de administración, con resumen y estadísticas.
+9. Documentación de la API con OpenAPI (Swagger), límite de intentos en el login y despliegue con datos inventados.
+
+Quedan para más adelante las cuotas, las rondas y lo necesario para cargar datos reales: verificación del correo y revisión de privacidad.

@@ -5,6 +5,7 @@
   "nombre": "string",
   "apellidos": "string (pendiente)",
   "fechaNacimiento": "date (pendiente)",
+  "funcion": "educando | scouter",
   "estado": "prueba | activo | baja",
   "fechaAlta": "date",
   "fechaFinPrueba": "date | null",

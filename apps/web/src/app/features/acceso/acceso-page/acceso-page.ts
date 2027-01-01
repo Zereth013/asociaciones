@@ -28,6 +28,8 @@ export class AccesoPage {
       if (error instanceof HttpErrorResponse && error.status === 401) {
         this.error.set("Correo o contraseña incorrectos");
       } else {
+        // MEJORA 4: aquí caen también la contraseña de menos de 8 caracteres (400) y la cuenta desactivada (403).
+        // «Inténtalo de nuevo» no ayuda en esos dos casos.
         this.error.set("No se ha podido entrar. Inténtalo de nuevo");
       }
     }

@@ -7,6 +7,7 @@ export const sesionGuard: CanActivateFn = async () => {
   const router = inject(Router);
 
   if (!sesion.usuario()) {
+    // MEJORA 3: si la API no responde, cargar() lanza un error, nadie lo recoge y la página se queda en blanco.
     await sesion.cargar();
   }
 

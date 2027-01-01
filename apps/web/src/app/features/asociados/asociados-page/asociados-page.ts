@@ -24,6 +24,7 @@ export class AsociadosPage implements OnInit {
     const nombres = this.asociados().map((asociado) => asociado.seccion ?? "Sin sección");
     const elegida = this.seccionElegida();
     if (elegida !== "") nombres.push(elegida);
+    // MEJORA 12: aquí las secciones van por orden alfabético; en Inicio, por el orden del grupo.
     return [...new Set(nombres)].sort();
   });
   readonly filtrados = computed(() => {
@@ -46,6 +47,7 @@ export class AsociadosPage implements OnInit {
       const lista = await this.servicio.listar();
       this.asociados.set(lista);
     } catch {
+      // MEJORA 10: si la sesión ha caducado (401) habría que volver a /acceso. Pasa igual en Inicio y en la ficha.
       this.error.set("No se ha podido cargar la lista. Inténtalo de nuevo.");
     }
   }

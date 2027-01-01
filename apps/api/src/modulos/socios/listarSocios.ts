@@ -5,6 +5,7 @@ import { Socio } from "../../models/socio.js";
 export async function listarSocios() {
   const socios = await Socio.find({ estado: { $ne: "baja" } })
     .select("nombre apellidos funcion estado ")
+    // MEJORA 2: «Álvarez» sale después de «Zapata». Falta indicar a MongoDB que ordene en español (collation).
     .sort({ apellidos: 1, nombre: 1 })
     .lean();
   const asignaciones = await AsignacionSeccion.find({ fechaFin: null }).lean();

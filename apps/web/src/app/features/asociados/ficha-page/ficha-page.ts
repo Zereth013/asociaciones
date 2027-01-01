@@ -19,6 +19,7 @@ export class FichaPage implements OnInit {
   }
 
   async cargar() {
+    // MEJORA 16 (limpieza): usar `??`, como en asociados-page.ts.
     const id = this.ruta.snapshot.paramMap.get("id") || "";
     try {
       const persona = await this.servicio.obtener(id);

@@ -26,6 +26,7 @@ const sesionSchema = new mongoose.Schema<ISesion>(
 );
 
 sesionSchema.index({ tokenHash: 1 }, { name: "uq_sesion_token_hash", unique: true });
+// MEJORA 14: las sesiones caducadas, con su IP, no se borran nunca. Un índice TTL sobre expiraEn lo haría solo.
 sesionSchema.index({ usuarioId: 1 }, { name: "idx_sesion_usuario" });
 
 export const Sesion = mongoose.models.Sesion

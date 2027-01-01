@@ -9,8 +9,10 @@
 <select id="seccion" #desplegable (change)="seccionElegida.set(desplegable.value)">
   <option value="">Todas</option>
   @for (seccion of secciones(); track seccion) {
-<option [value]="seccion" [selected]="seccion === seccionElegida()">{{ seccion }}</option>  }
+    <option [value]="seccion" [selected]="seccion === seccionElegida()">{{ seccion }}</option>
+  }
 </select>
+<!-- MEJORA 11: mientras carga, o si falla, pone «Mostrando 0 de 0», como si no hubiera asociados. -->
 <p>Mostrando {{ filtrados().length }} de {{ asociados().length }}</p>
 <table>
   <thead>

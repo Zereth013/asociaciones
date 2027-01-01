@@ -41,6 +41,7 @@ export async function actualizarSeccion(id: string, cuerpo: unknown): Promise<Se
   const actualizada = await Seccion.findOneAndUpdate(
     { _id: new mongoose.Types.ObjectId(id) },
     { $set: cambios },
+    // MEJORA 15: Mongoose avisa de que `new` está obsoleto. Ahora se escribe returnDocument: "after".
     { new: true, runValidators: true },
   ).lean();
 

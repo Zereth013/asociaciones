@@ -120,9 +120,24 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 **Correo de destino (D-38):** si la invitación tiene `emailDestino`, `email` debe coincidir con él, sin distinguir mayúsculas. Si no, la respuesta es `INVITACION_NO_VALIDA`, la misma que para un enlace caducado. Una invitación sin `emailDestino` admite cualquier correo.
 
+## Asociados
+
+Las tres rutas exigen una sesión de administrador.
+
+- **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). No incluye las bajas.
+- **`GET /api/socios/:id`** responde `200` con `{"socio":{...}}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `fechaAlta`.
+- **`PATCH /api/socios/:id`** admite `nombre` (1 a 80 caracteres), `apellidos` (1 a 120) y `funcion` (`educando` o `scouter`), todos opcionales. Responde `200` con la ficha actualizada, como la ruta anterior. Cualquier otro campo se rechaza, también `estado`: dar de baja será una operación aparte, porque además cierra la sección.
+
+| Situación                                 | Código                | HTTP | Mensaje                      |
+| ----------------------------------------- | --------------------- | ---: | ---------------------------- |
+| Datos no válidos o campos no permitidos   | `DATOS_INVALIDOS`     |  400 | Revisa los datos del asociado |
+| Identificador no válido o que no existe   | `SOCIO_NO_ENCONTRADO` |  404 | No se encontró al asociado   |
+
 ## Secciones
+
+**`GET /api/secciones`** responde `200` con `{"secciones":[{"_id":"...","nombre":"..."}]}`: solo las activas, según su campo `orden`.
 
 - [Contrato de `PATCH /api/secciones/:id`](modelo/README.md#contrato-patch-apiseccionesid)
 - [Contrato de `DELETE /api/secciones/:id`](modelo/README.md#contrato-delete-apiseccionesid)
 
-Ambas exigen además las respuestas de `requiereSesion` y `requiereRol` descritas arriba.
+Las tres exigen además las respuestas de `requiereSesion` y `requiereRol` descritas arriba.

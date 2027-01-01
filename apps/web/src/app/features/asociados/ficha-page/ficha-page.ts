@@ -4,9 +4,9 @@ import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Seccion, SeccionService } from "../../secciones/secciones";
 import { AsociadosService, FichaAsociado } from "../asociados";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
-
+import { SaludFicha } from "../salud-ficha/salud-ficha";
 @Component({
-  imports: [DatePipe, RouterLink, ReactiveFormsModule],
+  imports: [DatePipe, RouterLink, ReactiveFormsModule, SaludFicha],
   selector: "app-ficha-page",
   templateUrl: "./ficha-page.html",
 })

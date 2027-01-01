@@ -69,7 +69,7 @@
       <input id="observaciones" formControlName="observaciones" />
       <button type="submit">Guardar</button>
     </form>
-
+    <app-salud-ficha [socioId]="persona._id" />
     @if (persona.estado !== "baja") {
       <form class="caja" [formGroup]="formularioSeccion" (ngSubmit)="cambiarSeccion(persona._id)">
         <h2>Cambiar de sección</h2>

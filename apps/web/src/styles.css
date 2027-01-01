@@ -85,7 +85,8 @@ label {
   font-weight: 600;
 }
 input,
-select {
+select,
+textarea {
   width: 100%;
   min-height: 2.75rem;
   margin-bottom: 1rem;
@@ -95,6 +96,10 @@ select {
   background: var(--horizonte);
   color: inherit;
   font: inherit;
+}
+input[type="checkbox"] {
+  width: auto;
+  min-height: 0;
 }
 button {
   min-height: 2.75rem;

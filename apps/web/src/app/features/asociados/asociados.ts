@@ -60,7 +60,16 @@ export interface PeriodoSeccion {
   fechaInicio: string;
   fechaFin: string | null;
 }
+export interface DatosSalud {
+  alergiasAlimentarias: string;
+  otrasAlergias: string;
+  informacionMedica: string;
+  medicacion: string;
+}
 
+export interface Salud extends DatosSalud {
+  updatedAt: string;
+}
 @Injectable({ providedIn: "root" })
 export class AsociadosService {
   private readonly http = inject(HttpClient);
@@ -100,5 +109,15 @@ export class AsociadosService {
   async activar(id: string) {
     const respuesta = await firstValueFrom(this.http.post<{ socio: FichaAsociado }>(`/api/socios/${id}/activar`, {}));
     return respuesta.socio;
+  }
+
+  async obtenerSalud(id: string) {
+    const respuesta = await firstValueFrom(this.http.get<{ salud: Salud | null }>(`/api/socios/${id}/salud`));
+    return respuesta.salud;
+  }
+
+  async guardarSalud(id: string, datos: DatosSalud) {
+    const respuesta = await firstValueFrom(this.http.put<{ salud: Salud }>(`/api/socios/${id}/salud`, datos));
+    return respuesta.salud;
   }
 }

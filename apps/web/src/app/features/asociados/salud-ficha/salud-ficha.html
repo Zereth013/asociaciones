@@ -1,0 +1,27 @@
+<section class="caja">
+  <h2>Salud</h2>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (aviso()) {
+    <p role="status">{{ aviso() }}</p>
+  }
+  @if (cargada()) {
+    @if (actualizada()) {
+      <p>Última actualización: {{ actualizada() | date: "dd/MM/yyyy" }}</p>
+    } @else {
+      <p>Todavía no se ha rellenado.</p>
+    }
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <label for="alergiasAlimentarias">Alergias alimentarias</label>
+      <textarea id="alergiasAlimentarias" formControlName="alergiasAlimentarias"></textarea>
+      <label for="otrasAlergias">Otras alergias</label>
+      <textarea id="otrasAlergias" formControlName="otrasAlergias"></textarea>
+      <label for="informacionMedica">Información médica relevante</label>
+      <textarea id="informacionMedica" formControlName="informacionMedica"></textarea>
+      <label for="medicacion">Medicación necesaria en las actividades</label>
+      <textarea id="medicacion" formControlName="medicacion"></textarea>
+      <button type="submit">Guardar salud</button>
+    </form>
+  }
+</section>

@@ -21,7 +21,9 @@
       <textarea id="informacionMedica" formControlName="informacionMedica"></textarea>
       <label for="medicacion">Medicación necesaria en las actividades</label>
       <textarea id="medicacion" formControlName="medicacion"></textarea>
-      <button type="submit">Guardar salud</button>
+      @if (esAdmin()) {
+        <button type="submit">Guardar salud</button>
+      }
     </form>
   }
 </section>

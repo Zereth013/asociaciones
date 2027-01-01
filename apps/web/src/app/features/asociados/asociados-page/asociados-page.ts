@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from "@angular/core";
 import { Asociado, AsociadosService } from "../asociados";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { SesionService } from "../../../core/sesion/sesion";
 
 function simplificar(texto: string) {
   return texto
@@ -16,6 +17,7 @@ function simplificar(texto: string) {
 })
 export class AsociadosPage implements OnInit {
   private readonly servicio = inject(AsociadosService);
+  readonly esAdmin = inject(SesionService).esAdmin;
   readonly asociados = signal<Asociado[]>([]);
   readonly busqueda = signal("");
   private readonly ruta = inject(ActivatedRoute);

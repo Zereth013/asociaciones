@@ -2,7 +2,7 @@ import { DatePipe } from "@angular/common";
 import { Component, inject, input, OnInit, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { AsociadosService, Salud } from "../asociados";
-
+import { SesionService } from "../../../core/sesion/sesion";
 @Component({
   imports: [DatePipe, ReactiveFormsModule],
   selector: "app-salud-ficha",
@@ -10,6 +10,7 @@ import { AsociadosService, Salud } from "../asociados";
 })
 export class SaludFicha implements OnInit {
   private readonly servicio = inject(AsociadosService);
+  readonly esAdmin = inject(SesionService).esAdmin;
   readonly socioId = input.required<string>();
   readonly cargada = signal(false);
   readonly actualizada = signal<string | null>(null);
@@ -23,6 +24,7 @@ export class SaludFicha implements OnInit {
   });
 
   ngOnInit() {
+    if (!this.esAdmin()) this.formulario.disable();
     void this.cargar();
   }
 

@@ -1,6 +1,8 @@
 <section class="contenido">
   <h1>Asociados</h1>
-  <p><a routerLink="/asociados/nuevo">Dar de alta</a></p>
+  @if (esAdmin()) {
+    <p><a routerLink="/asociados/nuevo">Dar de alta</a></p>
+  }
   @if (error()) {
     <p role="alert">{{ error() }}</p>
   }
@@ -13,11 +15,13 @@
       <option [value]="seccion" [selected]="seccion === seccionElegida()">{{ seccion }}</option>
     }
   </select>
-  <label>
-    Mostrar bajas
-    <input type="checkbox" #casilla (change)="mostrarBajas.set(casilla.checked)" />
-  </label>
-  <!-- MEJORA 11: mientras carga, o si falla, pone «Mostrando 0 de 0», como si no hubiera asociados. -->
+  @if (esAdmin()) {
+    <label>
+      Mostrar bajas
+      <input type="checkbox" #casilla (change)="mostrarBajas.set(casilla.checked)" />
+    </label>
+  }
+
   <p>Mostrando {{ filtrados().length }} de {{ visibles().length }}</p>
   <table>
     <thead>

@@ -9,7 +9,7 @@
     <h1>{{ persona.nombre }} {{ persona.apellidos }}</h1>
     <p>Función: {{ persona.funcion }}</p>
     <p>Estado: {{ persona.estado }}</p>
-    @if (persona.estado === "prueba") {
+    @if (esAdmin() && persona.estado === "prueba") {
       <button type="button" (click)="activar(persona._id)">Pasar a activo</button>
     }
     <p>Fecha de alta: {{ persona.fechaAlta | date: "dd/MM/yyyy" }}</p>
@@ -27,7 +27,7 @@
       }
     </ul>
     <form class="caja" [formGroup]="formulario" (ngSubmit)="guardar(persona._id)">
-      <h2>Modificar ficha</h2>
+      <h2>Datos de la ficha</h2>
       <label for="nombre">Nombre</label>
       <input id="nombre" formControlName="nombre" />
       <label for="apellidos">Apellidos</label>
@@ -67,13 +67,15 @@
       </select>
       <label for="observaciones">Observaciones (sin datos de salud)</label>
       <input id="observaciones" formControlName="observaciones" />
-      <button type="submit">Guardar</button>
+      @if (esAdmin()) {
+        <button type="submit">Guardar</button>
+      }
     </form>
     <app-salud-ficha [socioId]="persona._id" />
-    @if (persona.funcion === "scouter" && persona.estado !== "baja" && !persona.usuarioId) {
+    @if (esAdmin() && persona.funcion === "scouter" && persona.estado !== "baja" && !persona.usuarioId) {
       <app-acceso-ficha [socioId]="persona._id" />
     }
-    @if (persona.estado !== "baja") {
+    @if (esAdmin() && persona.estado !== "baja") {
       <form class="caja" [formGroup]="formularioSeccion" (ngSubmit)="cambiarSeccion(persona._id)">
         <h2>Cambiar de sección</h2>
         <label for="seccion">Nueva sección</label>

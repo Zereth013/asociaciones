@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { inject, Injectable, signal } from "@angular/core";
+import { computed, inject, Injectable, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 
 export interface UsuarioSesion {
@@ -12,7 +12,7 @@ export interface UsuarioSesion {
 export class SesionService {
   private readonly http = inject(HttpClient);
   readonly usuario = signal<UsuarioSesion | null>(null);
-
+  readonly esAdmin = computed(() => this.usuario()?.rol === "admin");
   async cargar() {
     try {
       const respuesta = await firstValueFrom(this.http.get<{ usuario: UsuarioSesion }>("/api/auth/sesion"));

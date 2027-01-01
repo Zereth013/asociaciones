@@ -1,5 +1,6 @@
 import { provideHttpClientTesting, HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { SesionService } from "../../../core/sesion/sesion";
 import { SaludFicha } from "./salud-ficha";
 
 // Datos inventados.
@@ -14,6 +15,7 @@ describe("SaludFicha", () => {
 
   async function abrir() {
     TestBed.configureTestingModule({ imports: [SaludFicha], providers: [provideHttpClientTesting()] });
+    TestBed.inject(SesionService).usuario.set({ _id: "9", email: "ana@ejemplo.com", rol: "admin" });
     const fixture = TestBed.createComponent(SaludFicha);
     fixture.componentRef.setInput("socioId", "abc123");
     await fixture.whenStable();

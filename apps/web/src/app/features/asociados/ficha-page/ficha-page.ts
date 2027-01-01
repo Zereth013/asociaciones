@@ -6,6 +6,7 @@ import { AsociadosService, FichaAsociado } from "../asociados";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { SaludFicha } from "../salud-ficha/salud-ficha";
 import { AccesoFicha } from "../acceso-ficha/acceso-ficha";
+import { SesionService } from "../../../core/sesion/sesion";
 
 @Component({
   imports: [DatePipe, RouterLink, ReactiveFormsModule, SaludFicha, AccesoFicha],
@@ -14,6 +15,7 @@ import { AccesoFicha } from "../acceso-ficha/acceso-ficha";
 })
 export class FichaPage implements OnInit {
   private readonly servicio = inject(AsociadosService);
+  readonly esAdmin = inject(SesionService).esAdmin;
   private readonly ruta = inject(ActivatedRoute);
   private readonly servicioSecciones = inject(SeccionService);
   readonly secciones = signal<Seccion[]>([]);
@@ -43,7 +45,9 @@ export class FichaPage implements OnInit {
     seccionId: new FormControl("", { nonNullable: true }),
     fecha: new FormControl("", { nonNullable: true }),
   });
+
   ngOnInit() {
+    if (!this.esAdmin()) this.formulario.disable();
     void this.cargar();
   }
 

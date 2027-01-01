@@ -1,6 +1,7 @@
 import { provideHttpClientTesting, HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
+import { SesionService } from "../../../core/sesion/sesion";
 import { AsociadosPage } from "./asociados-page";
 
 describe("AsociadosPage", () => {
@@ -9,6 +10,7 @@ describe("AsociadosPage", () => {
       imports: [AsociadosPage],
       providers: [provideRouter([]), provideHttpClientTesting()],
     });
+    TestBed.inject(SesionService).usuario.set({ _id: "9", email: "ana@ejemplo.com", rol: "admin" });
     const fixture = TestBed.createComponent(AsociadosPage);
     fixture.detectChanges();
     const peticion = TestBed.inject(HttpTestingController).expectOne("/api/socios");

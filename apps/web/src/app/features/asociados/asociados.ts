@@ -19,6 +19,7 @@ export interface FichaAsociado {
   estado: "prueba" | "activo" | "baja";
   fechaAlta: string;
   historial: PeriodoSeccion[];
+  usuarioId?: string | null;
   fechaNacimiento?: string | null;
   numeroAsde?: string;
   dni?: string;
@@ -70,6 +71,10 @@ export interface DatosSalud {
 export interface Salud extends DatosSalud {
   updatedAt: string;
 }
+export interface Acceso {
+  email: string;
+  password: string;
+}
 @Injectable({ providedIn: "root" })
 export class AsociadosService {
   private readonly http = inject(HttpClient);
@@ -119,5 +124,10 @@ export class AsociadosService {
   async guardarSalud(id: string, datos: DatosSalud) {
     const respuesta = await firstValueFrom(this.http.put<{ salud: Salud }>(`/api/socios/${id}/salud`, datos));
     return respuesta.salud;
+  }
+
+  async darAcceso(id: string, email: string) {
+    const respuesta = await firstValueFrom(this.http.post<{ acceso: Acceso }>(`/api/socios/${id}/acceso`, { email }));
+    return respuesta.acceso;
   }
 }

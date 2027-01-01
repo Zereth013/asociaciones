@@ -1,0 +1,19 @@
+<section class="caja">
+  <h2>Acceso a la web</h2>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (acceso(); as cuenta) {
+    <p role="status">Cuenta creada. Apunta la contraseña: no se volverá a mostrar.</p>
+    <p>Correo: {{ cuenta.email }}</p>
+    <p>
+      Contraseña: <code>{{ cuenta.password }}</code>
+    </p>
+  } @else {
+    <form [formGroup]="formulario" (ngSubmit)="crear()">
+      <label for="emailAcceso">Correo para entrar</label>
+      <input id="emailAcceso" type="email" formControlName="email" />
+      <button type="submit">Dar acceso</button>
+    </form>
+  }
+</section>

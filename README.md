@@ -34,6 +34,9 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/socios/:id/baja`       | Da de baja a un asociado y cierra su sección (solo admin)              |
 | `POST /api/socios/:id/seccion`    | Cambia de sección a un asociado y conserva el historial (solo admin)   |
 | `POST /api/socios/:id/activar`    | Pasa a un asociado de prueba a activo (solo admin)                     |
+| `GET /api/socios/:id/salud`       | Devuelve los datos de salud, en una colección aparte (solo admin)      |
+| `PUT /api/socios/:id/salud`       | Guarda los datos de salud (solo admin)                                 |
+| `POST /api/socios/:id/acceso`     | Crea la cuenta de un scouter y la vincula a su ficha (solo admin)      |
 | `GET /api/secciones`              | Lista las secciones activas, en su orden (solo admin)                  |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
@@ -57,7 +60,7 @@ Aplicación Angular con cuatro páginas, cargadas de forma diferida:
 - `/inicio`: muestra quién ha entrado y un enlace por cada sección activa, que abre el listado ya filtrado. Permite salir. Sin sesión, redirige a `/acceso`.
 - `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre, un filtro por sección y una casilla para mostrar las bajas, ocultas por defecto. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
 - `/asociados/nuevo`: formulario de alta, con la sección obligatoria. Al terminar, abre la ficha nueva.
-- `/asociados/:id`: ficha básica de una persona y formulario para modificar su nombre, sus apellidos y su función, con los mismos permisos. También muestra su historial de secciones y permite cambiarla de sección o darla de baja, indicando la fecha.
+- `/asociados/:id`: ficha de una persona, con formularios para modificar sus datos personales, de contacto y de salud, con los mismos permisos. Si es scouter, permite crearle una cuenta; la contraseña se muestra una sola vez. También muestra su historial de secciones y permite cambiarla de sección o darla de baja, indicando la fecha.
 
 ## Tecnologías
 

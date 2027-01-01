@@ -69,6 +69,7 @@ test("devuelve los datos y el historial de la persona pedida, y nada más", asyn
       fechaAlta: "2026-09-15T00:00:00.000Z",
       telefonos: ["600000000"],
       municipio: "Villa Inventada",
+      usuarioId: null,
       historial: [
         { seccion: "Tropa", fechaInicio: "2027-01-01T00:00:00.000Z", fechaFin: null },
         { seccion: "Manada", fechaInicio: "2026-09-15T00:00:00.000Z", fechaFin: "2027-01-01T00:00:00.000Z" },

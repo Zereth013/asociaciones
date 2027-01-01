@@ -70,6 +70,9 @@
       <button type="submit">Guardar</button>
     </form>
     <app-salud-ficha [socioId]="persona._id" />
+    @if (persona.funcion === "scouter" && persona.estado !== "baja" && !persona.usuarioId) {
+      <app-acceso-ficha [socioId]="persona._id" />
+    }
     @if (persona.estado !== "baja") {
       <form class="caja" [formGroup]="formularioSeccion" (ngSubmit)="cambiarSeccion(persona._id)">
         <h2>Cambiar de sección</h2>

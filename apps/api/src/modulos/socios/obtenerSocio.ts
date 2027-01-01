@@ -10,7 +10,7 @@ export async function obtenerSocio(id: string) {
   }
   const socio = await Socio.findById(id)
     .select("nombre apellidos funcion estado fechaAlta fechaNacimiento numeroAsde dni email telefonos")
-    .select("direccion codigoPostal municipio tallaCamiseta bonoTransporte observaciones")
+    .select("direccion codigoPostal municipio tallaCamiseta bonoTransporte observaciones usuarioId")
     .lean();
 
   if (!socio) {

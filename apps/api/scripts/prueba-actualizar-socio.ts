@@ -56,6 +56,37 @@ test("guarda los cambios, sin tocar lo demás, y devuelve la ficha", async () =>
   assert.deepStrictEqual([guardado.nombre, guardado.apellidos, guardado.funcion], ["Anabel", "Prado", "scouter"]);
 });
 
+test("guarda los datos personales y de contacto, y permite vaciarlos", async () => {
+  // Datos inventados.
+  const datos = {
+    numeroAsde: "A-123",
+    dni: "00000000T",
+    email: "ana@ejemplo.com",
+    telefonos: ["600000000", "600000001"],
+    direccion: "Calle Inventada, 1",
+    codigoPostal: "00000",
+    municipio: "Villa Inventada",
+    tallaCamiseta: "M",
+    bonoTransporte: false,
+    observaciones: "Viene en bici",
+  };
+  const guardar = async (cambios: unknown) => {
+    const respuesta = await modificar(id, cambios);
+    assert.equal(respuesta.status, 200);
+    return ((await respuesta.json()) as { socio: Record<string, unknown> }).socio;
+  };
+  const elegir = (socio: Record<string, unknown>) =>
+    Object.fromEntries(Object.keys(datos).map((campo) => [campo, socio[campo]]));
+
+  const lleno = await guardar({ ...datos, fechaNacimiento: "2015-05-01" });
+  assert.deepStrictEqual(elegir(lleno), datos);
+  assert.equal(lleno.fechaNacimiento, "2015-05-01T00:00:00.000Z");
+
+  const vacio = await guardar({ email: "", fechaNacimiento: "", telefonos: [], dni: "", bonoTransporte: null });
+  assert.deepStrictEqual(elegir(vacio), { ...datos, email: "", telefonos: [], dni: "", bonoTransporte: null });
+  assert.equal(vacio.fechaNacimiento, null);
+});
+
 test("rechaza datos no válidos y campos que no se pueden tocar aquí", async () => {
   const antes = await Socio.findById(id).orFail().lean();
   // El estado no se cambia desde la ficha: una baja también tiene que cerrar la sección.
@@ -65,6 +96,12 @@ test("rechaza datos no válidos y campos que no se pueden tocar aquí", async ()
     { funcion: "jefe" },
     { estado: "baja" },
     { nombre: "Eva", usuarioId: id },
+    { email: "sin-arroba" },
+    { fechaNacimiento: "ayer" },
+    { telefonos: "600000000" },
+    { telefonos: [""] },
+    { bonoTransporte: "quizá" },
+    { observaciones: "x".repeat(1001) },
   ]) {
     await comprobarError(await modificar(id, cambios), 400, "DATOS_INVALIDOS");
   }

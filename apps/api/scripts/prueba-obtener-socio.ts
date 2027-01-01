@@ -27,6 +27,8 @@ const ana = await Socio.create({
   apellidos: "Prado",
   estado: "activo",
   fechaAlta: new Date("2026-09-15"),
+  telefonos: ["600000000"],
+  municipio: "Villa Inventada",
 });
 
 const [manada, tropa] = await Seccion.create([
@@ -65,6 +67,8 @@ test("devuelve los datos y el historial de la persona pedida, y nada más", asyn
       funcion: "educando",
       estado: "activo",
       fechaAlta: "2026-09-15T00:00:00.000Z",
+      telefonos: ["600000000"],
+      municipio: "Villa Inventada",
       historial: [
         { seccion: "Tropa", fechaInicio: "2027-01-01T00:00:00.000Z", fechaFin: null },
         { seccion: "Manada", fechaInicio: "2026-09-15T00:00:00.000Z", fechaFin: "2027-01-01T00:00:00.000Z" },

@@ -8,7 +8,10 @@ export async function obtenerSocio(id: string) {
   if (!mongoose.isValidObjectId(id)) {
     throw new AppError("SOCIO_NO_ENCONTRADO", 404, "No se encontró al asociado");
   }
-  const socio = await Socio.findById(id).select("nombre apellidos funcion estado fechaAlta").lean();
+  const socio = await Socio.findById(id)
+    .select("nombre apellidos funcion estado fechaAlta fechaNacimiento numeroAsde dni email telefonos")
+    .select("direccion codigoPostal municipio tallaCamiseta bonoTransporte observaciones")
+    .lean();
 
   if (!socio) {
     throw new AppError("SOCIO_NO_ENCONTRADO", 404, "No se encontró al asociado");

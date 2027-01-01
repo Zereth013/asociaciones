@@ -9,6 +9,17 @@ const esquema = z
     nombre: z.string().trim().min(1).max(80),
     apellidos: z.string().trim().min(1).max(120),
     funcion: z.enum(["educando", "scouter"]),
+    fechaNacimiento: z.iso.date().or(z.literal("")),
+    numeroAsde: z.string().trim().max(20),
+    dni: z.string().trim().max(20),
+    email: z.email().max(254).or(z.literal("")),
+    telefonos: z.array(z.string().trim().min(1).max(20)).max(5),
+    direccion: z.string().trim().max(200),
+    codigoPostal: z.string().trim().max(10),
+    municipio: z.string().trim().max(80),
+    tallaCamiseta: z.string().trim().max(10),
+    bonoTransporte: z.boolean().nullable(),
+    observaciones: z.string().trim().max(1000),
   })
   .partial()
   .refine((datos) => Object.keys(datos).length > 0, {

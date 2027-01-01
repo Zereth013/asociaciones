@@ -7,7 +7,17 @@ export interface Socio {
   tutores: Types.ObjectId[];
   nombre: string;
   apellidos?: string;
-  fechaNacimiento?: Date;
+  fechaNacimiento?: Date | null;
+  numeroAsde?: string;
+  dni?: string;
+  email?: string;
+  telefonos: string[];
+  direccion?: string;
+  codigoPostal?: string;
+  municipio?: string;
+  tallaCamiseta?: string;
+  bonoTransporte?: boolean | null;
+  observaciones?: string;
   estado: EstadoSocio;
   funcion: FuncionSocio;
   fechaAlta: Date;
@@ -25,6 +35,16 @@ const socioSchema = new mongoose.Schema<Socio>(
     nombre: { type: String, required: true, trim: true },
     apellidos: { type: String, trim: true },
     fechaNacimiento: { type: Date },
+    numeroAsde: { type: String },
+    dni: { type: String },
+    email: { type: String },
+    telefonos: { type: [String], default: [] },
+    direccion: { type: String },
+    codigoPostal: { type: String },
+    municipio: { type: String },
+    tallaCamiseta: { type: String },
+    bonoTransporte: { type: Boolean },
+    observaciones: { type: String },
     estado: {
       type: String,
       required: true,

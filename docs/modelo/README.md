@@ -89,7 +89,7 @@ Miembros de la asociación, sean menores o mayores de edad.
 | `dni` | string \| null | **Pendiente de la junta.** |
 | `email` | string \| null | Correo de contacto, no el de la cuenta. |
 | `telefonos` | string[] | |
-| `direccion` | objeto \| null | Dirección, código postal y municipio. |
+| `direccion`, `codigoPostal`, `municipio` | string \| null | Campos sueltos, para poder modificar uno sin enviar los demás. |
 | `tallaCamiseta` | string \| null | |
 | `bonoTransporte` | boolean \| null | Si tiene bono o no. `null` si aún no se ha preguntado. No se guarda el tipo ni el número. |
 | `observaciones` | string \| null | Texto libre. No debe contener datos de salud. |

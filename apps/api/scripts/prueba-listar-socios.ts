@@ -80,8 +80,8 @@ test("sin sesión responde 401", async () => {
   assert.equal((await fetch(`${url}/socios`)).status, 401);
 });
 
-test("quien no es administrador recibe 403", async () => {
-  const respuesta = await fetch(`${url}/socios`, { headers: { cookie: await entrarComo("responsable") } });
+test("una familia recibe 403", async () => {
+  const respuesta = await fetch(`${url}/socios`, { headers: { cookie: await entrarComo("familia") } });
   assert.equal(respuesta.status, 403);
 });
 
@@ -90,7 +90,7 @@ test("ordena los apellidos en español, sin separar tildes ni minúsculas", asyn
   await Socio.create(
     ["Zapata", "Álvarez", "casas", "Ñíguez", "Nuño", "Ortiz"].map((apellidos) => ({ nombre: "Eva", apellidos })),
   );
-  const socios = await listarSocios();
+  const socios = await listarSocios(true);
   assert.deepStrictEqual(
     socios.map((socio) => socio.apellidos),
     ["Álvarez", "casas", "Nuño", "Ñíguez", "Ortiz", "Zapata"],

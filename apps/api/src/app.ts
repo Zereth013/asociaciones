@@ -21,6 +21,7 @@ import {
   darDeBaja,
   cambiarSeccion,
   activarSocio,
+  comprobarPermisoFicha,
 } from "./modulos/socios/index.js";
 import { listarSecciones } from "./modulos/secciones/index.js";
 import { guardarSalud, obtenerSalud } from "./modulos/salud/index.js";
@@ -149,8 +150,8 @@ app.patch("/api/secciones/:id", requiereSesion, requiereRol("admin"), async (req
   res.status(200).json(seccion);
 });
 //ver lista de socios
-app.get("/api/socios", requiereSesion, requiereRol("admin"), async (_req, res) => {
-  const socios = await listarSocios();
+app.get("/api/socios", requiereSesion, requiereRol("admin", "responsable"), async (req, res) => {
+  const socios = await listarSocios(req.autenticacion?.rol === "admin");
   res.status(200).json({ socios });
 });
 //dar de alta a un socio
@@ -159,8 +160,9 @@ app.post("/api/socios", requiereSesion, requiereRol("admin"), async (req, res) =
   res.status(201).json({ socio });
 });
 //ver datos de un socio en concreto
-app.get("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
+app.get("/api/socios/:id", requiereSesion, requiereRol("admin", "responsable"), async (req, res) => {
   const socio = await obtenerSocio(String(req.params.id));
+  await comprobarPermisoFicha(req.autenticacion, socio);
   res.status(200).json({ socio });
 });
 //modificar al socio
@@ -170,7 +172,7 @@ app.patch("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, r
 });
 //listar secciones activas
 // MEJORA 16 (limpieza): `req` no se usa: por convenio, `_req`.
-app.get("/api/secciones", requiereSesion, requiereRol("admin"), async (req, res) => {
+app.get("/api/secciones", requiereSesion, requiereRol("admin", "responsable"), async (req, res) => {
   const secciones = await listarSecciones();
   res.status(200).json({ secciones });
 });
@@ -189,7 +191,7 @@ app.post("/api/socios/:id/activar", requiereSesion, requiereRol("admin"), async 
   res.status(200).json({ socio });
 });
 //ver los datos de salud de un socio
-app.get("/api/socios/:id/salud", requiereSesion, requiereRol("admin"), async (req, res) => {
+app.get("/api/socios/:id/salud", requiereSesion, requiereRol("admin", "responsable"), async (req, res) => {
   const salud = await obtenerSalud(String(req.params.id));
   res.status(200).json({ salud });
 });

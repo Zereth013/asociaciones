@@ -58,6 +58,6 @@ test("un administrador ve las secciones activas, en su orden y sin datos de más
 
 test("sin sesión responde 401 y sin ser administrador, 403", async () => {
   assert.equal((await fetch(`${url}/secciones`)).status, 401);
-  const respuesta = await fetch(`${url}/secciones`, { headers: { cookie: await entrarComo("responsable") } });
+  const respuesta = await fetch(`${url}/secciones`, { headers: { cookie: await entrarComo("familia") } });
   assert.equal(respuesta.status, 403);
 });

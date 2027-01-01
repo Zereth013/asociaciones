@@ -2,8 +2,8 @@ import { AsignacionSeccion } from "../../models/asignacionSeccion.js";
 import { Seccion } from "../../models/seccion.js";
 import { Socio } from "../../models/socio.js";
 
-export async function listarSocios() {
-  const socios = await Socio.find()
+export async function listarSocios(conBajas: boolean) {
+  const socios = await Socio.find(conBajas ? {} : { estado: { $ne: "baja" } })
     .select("nombre apellidos funcion estado ")
     .sort({ apellidos: 1, nombre: 1 })
     .collation({ locale: "es" })

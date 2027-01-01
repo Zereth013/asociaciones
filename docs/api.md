@@ -11,17 +11,17 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `POST /api/auth/login`            | Público                           | Abre una sesión                          |
 | `POST /api/auth/logout`           | Público                           | Cierra la sesión                         |
 | `GET /api/auth/sesion`            | Con sesión                        | Devuelve el usuario de la sesión actual  |
-| `GET /api/socios`                 | Sesión de admin                   | Lista los asociados, también las bajas   |
+| `GET /api/socios`                 | Sesión de admin o scouter         | Lista los asociados                      |
 | `POST /api/socios`                | Sesión de admin                   | Da de alta a un asociado                 |
-| `GET /api/socios/:id`             | Sesión de admin                   | Devuelve la ficha de un asociado         |
+| `GET /api/socios/:id`             | Sesión de admin o scouter         | Devuelve la ficha de un asociado         |
 | `PATCH /api/socios/:id`           | Sesión de admin                   | Modifica los datos de la ficha           |
 | `POST /api/socios/:id/baja`       | Sesión de admin                   | Da de baja a un asociado                 |
 | `POST /api/socios/:id/seccion`    | Sesión de admin                   | Cambia de sección a un asociado          |
 | `POST /api/socios/:id/activar`    | Sesión de admin                   | Pasa a un asociado de prueba a activo    |
-| `GET /api/socios/:id/salud`       | Sesión de admin                   | Devuelve los datos de salud              |
+| `GET /api/socios/:id/salud`       | Sesión de admin o scouter         | Devuelve los datos de salud              |
 | `PUT /api/socios/:id/salud`       | Sesión de admin                   | Guarda los datos de salud                |
 | `POST /api/socios/:id/acceso`     | Sesión de admin                   | Crea la cuenta de un scouter             |
-| `GET /api/secciones`              | Sesión de admin                   | Lista las secciones activas, en su orden |
+| `GET /api/secciones`              | Sesión de admin o scouter         | Lista las secciones activas, en su orden |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 
@@ -102,7 +102,7 @@ A la petición solo se le añaden `_id`, `rol` y `sesionId`.
 
 Se monta después de `requiereSesion` y compara el rol global (`admin`, `responsable`, `familia` o `socio`) con los permitidos. Si no coincide, o si la lista está vacía, responde `403` con `ROL_NO_AUTORIZADO`.
 
-No comprueba a qué sección pertenece un responsable: eso corresponde al servicio de cada recurso (D-33), y todavía no existe ninguno que lo necesite.
+No comprueba a qué sección pertenece un responsable: eso corresponde al servicio de cada recurso (D-33), como hace `comprobarPermisoFicha` con las fichas.
 
 ## Reclamar una invitación: `POST /api/invitaciones/reclamar`
 
@@ -129,9 +129,13 @@ Si el correo ya tiene cuenta, `password` debe ser la suya, y la cuenta debe esta
 
 ## Asociados
 
-Las diez rutas exigen una sesión de administrador.
+Las rutas que modifican exigen una sesión de administrador. Las de lectura admiten también a los scouters (rol `responsable`), con estos límites:
 
-- **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). Incluye las bajas; la web las oculta por defecto.
+- El listado no les incluye las bajas.
+- Solo ven su propia ficha y las de los educandos de la sección que tienen asignada en ese momento. Las demás responden `403` con `SIN_PERMISO`.
+- Ven la salud de cualquier asociado, sin modificarla (D-43).
+
+- **`GET /api/socios`** responde `200` con `{"socios":[...]}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado` y `seccion` (el nombre de la sección actual, o `null`). Al administrador le incluye las bajas, que la web oculta por defecto.
 - **`POST /api/socios`** exige `nombre`, `apellidos`, `funcion`, `fechaAlta` (`AAAA-MM-DD`) y `seccionId`, y no admite ningún otro campo. Responde `201` con la ficha, en estado `prueba`. Crea a la persona y abre su asignación a la sección en la misma transacción: si algo falla, no se guarda nada.
 - **`GET /api/socios/:id`** responde `200` con `{"socio":{...}}`: `_id`, `nombre`, `apellidos`, `funcion`, `estado`, `fechaAlta` e `historial`: una lista de `{seccion, fechaInicio, fechaFin}`, de la más reciente a la más antigua, con `fechaFin: null` en la sección actual. Incluye también los datos personales y de contacto que se modifican con `PATCH`; los que no se hayan rellenado nunca pueden faltar.
 - **`PATCH /api/socios/:id`** admite `nombre` (1 a 80 caracteres), `apellidos` (1 a 120) y `funcion` (`educando` o `scouter`); `fechaNacimiento` (`AAAA-MM-DD`), `numeroAsde`, `dni`, `email`, `direccion`, `codigoPostal`, `municipio`, `tallaCamiseta` y `observaciones`, que se vacían con `""`; `telefonos` (lista de hasta cinco) y `bonoTransporte` (`true`, `false` o `null` si no se ha preguntado). Todos son opcionales. El formato del DNI no se comprueba. Responde `200` con la ficha actualizada, como la ruta anterior. Cualquier otro campo se rechaza, también `estado`: dar de baja es una operación aparte, porque además cierra la sección.

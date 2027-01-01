@@ -12,8 +12,8 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
-- Solo se pueden crear administradores, y desde la terminal. No hay forma de crear otros usuarios ni invitaciones.
-- Los asociados y las secciones solo los puede consultar un administrador. El acceso de los scouters está acordado, pero no programado.
+- Los administradores solo se crean desde la terminal, y las cuentas de scouter, desde su ficha. No hay forma de crear cuentas de familia ni invitaciones.
+- Un scouter puede consultar el listado, la salud de todos y las fichas de los educandos de su sección, pero la web todavía le enseña botones que solo sirven al administrador. Tampoco puede modificar su propia ficha.
 - No hay despliegue preparado.
 
 ## Funcionalidad implementada

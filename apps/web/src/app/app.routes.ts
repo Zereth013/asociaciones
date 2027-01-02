@@ -8,6 +8,10 @@ export const routes: Routes = [
     loadComponent: () => import("./features/acceso/acceso-page/acceso-page").then((m) => m.AccesoPage),
   },
   {
+    path: "invitacion",
+    loadComponent: () => import("./features/familias/invitacion-page/invitacion-page").then((m) => m.InvitacionPage),
+  },
+  {
     path: "inicio",
     canActivate: [sesionGuard],
     loadComponent: () => import("./features/inicio/inicio-page/inicio-page").then((m) => m.InicioPage),

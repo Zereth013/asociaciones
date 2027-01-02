@@ -1,0 +1,30 @@
+<section class="acceso">
+  <div class="acceso-caja">
+    <img src="/escudo.png" alt="" />
+    <h1>Invitación</h1>
+
+    @if (creada()) {
+      <p role="status">Invitación aceptada. Ya puedes entrar con tu correo y tu contraseña.</p>
+      <a routerLink="/acceso">Entrar</a>
+    } @else if (token === "") {
+      <p role="alert">El enlace no está completo. Cópialo entero o pide otro a la asociación.</p>
+    } @else {
+      <form [formGroup]="formulario" (ngSubmit)="aceptar()">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" autocomplete="given-name" formControlName="nombre" />
+        <label for="apellidos">Apellidos</label>
+        <input id="apellidos" autocomplete="family-name" formControlName="apellidos" />
+        <label for="telefono">Teléfono</label>
+        <input id="telefono" type="tel" autocomplete="tel" formControlName="telefono" />
+        <label for="email">Correo en el que te invitaron</label>
+        <input id="email" type="email" autocomplete="username" formControlName="email" />
+        <label for="password">Contraseña (la tuya, si ya tienes cuenta)</label>
+        <input id="password" type="password" autocomplete="new-password" formControlName="password" />
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        <button type="submit">Aceptar invitación</button>
+      </form>
+    }
+  </div>
+</section>

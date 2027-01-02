@@ -12,7 +12,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
-- Los administradores solo se crean desde la terminal, y las cuentas de scouter, desde su ficha. Un administrador puede invitar a una familia, pero todavía no existe la página donde la familia crea su cuenta.
+- Los administradores solo se crean desde la terminal, y las cuentas de scouter, desde su ficha. Las de familia se crean con la invitación de un administrador, que de momento les entrega el enlace a mano. Una familia puede entrar, pero todavía no ve a sus socios.
 - Un scouter puede consultar el listado, la salud de todos y las fichas de los educandos de su sección, y modificar sus propios datos. Todavía no puede cambiar su contraseña.
 - No hay despliegue preparado.
 
@@ -55,13 +55,14 @@ Hay modelos de Mongoose para usuarios, tutores, socios, secciones, asignaciones 
 
 ### Web
 
-Aplicación Angular con cuatro páginas, cargadas de forma diferida:
+Aplicación Angular con seis páginas, cargadas de forma diferida:
 
 - `/acceso`: formulario para entrar con correo y contraseña. La raíz redirige a ella.
+- `/invitacion`: con el enlace que recibe, una familia crea su cuenta, o usa la que ya tiene, y queda vinculada al educando.
 - `/inicio`: muestra quién ha entrado y un enlace por cada sección activa, que abre el listado ya filtrado. Permite salir. Sin sesión, redirige a `/acceso`.
-- `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre, un filtro por sección y una casilla para mostrar las bajas, ocultas por defecto. Sin sesión, redirige a `/acceso`; la API solo da los datos a los administradores.
+- `/asociados`: tabla con el nombre, la función, la sección y el estado de cada asociado, un buscador por nombre, un filtro por sección y una casilla para mostrar las bajas, ocultas por defecto. Sin sesión, redirige a `/acceso`; las bajas solo las ve el administrador.
 - `/asociados/nuevo`: formulario de alta, con la sección obligatoria. Al terminar, abre la ficha nueva.
-- `/asociados/:id`: ficha de una persona, con formularios para modificar sus datos personales, de contacto y de salud, con los mismos permisos. Si es scouter, permite crearle una cuenta; la contraseña se muestra una sola vez. También muestra su historial de secciones y permite cambiarla de sección o darla de baja, indicando la fecha.
+- `/asociados/:id`: ficha de una persona, con formularios para modificar sus datos personales, de contacto y de salud, con los mismos permisos. Si es scouter, permite crearle una cuenta; la contraseña se muestra una sola vez. Si es educando, permite invitar a su familia con un enlace. También muestra su historial de secciones y permite cambiarla de sección o darla de baja, indicando la fecha.
 
 ## Tecnologías
 

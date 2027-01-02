@@ -98,5 +98,11 @@
     }
   }
 
+  @if (resumen(); as persona) {
+    <h1>{{ persona.nombre }} {{ persona.apellidos }}</h1>
+    <p>Función: {{ persona.funcion }}</p>
+    <p>Sección: {{ persona.seccion ?? "Sin sección" }}</p>
+    <app-salud-ficha [socioId]="persona._id" />
+  }
   <a routerLink="/asociados">Volver al listado</a>
 </section>

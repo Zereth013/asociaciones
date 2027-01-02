@@ -13,7 +13,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Los administradores solo se crean desde la terminal, y las cuentas de scouter, desde su ficha. No hay forma de crear cuentas de familia ni invitaciones.
-- Un scouter puede consultar el listado, la salud de todos y las fichas de los educandos de su sección, pero la web todavía le enseña botones que solo sirven al administrador. Tampoco puede modificar su propia ficha.
+- Un scouter puede consultar el listado, la salud de todos y las fichas de los educandos de su sección, pero todavía no puede modificar su propia ficha.
 - No hay despliegue preparado.
 
 ## Funcionalidad implementada
@@ -27,17 +27,17 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `POST /api/auth/login`            | Abre una sesión en el servidor, identificada con una cookie `HttpOnly` |
 | `POST /api/auth/logout`           | Revoca la sesión y borra la cookie                                     |
 | `GET /api/auth/sesion`            | Devuelve el usuario de la sesión actual                                |
-| `GET /api/socios`                 | Lista los asociados, también las bajas (solo admin)                    |
+| `GET /api/socios`                 | Lista los asociados; las bajas, solo para el admin                    |
 | `POST /api/socios`                | Da de alta a un asociado en una sección (solo admin)                   |
-| `GET /api/socios/:id`             | Devuelve la ficha de un asociado (solo admin)                          |
+| `GET /api/socios/:id`             | Devuelve la ficha de un asociado, según permisos                          |
 | `PATCH /api/socios/:id`           | Modifica nombre, apellidos o función de un asociado (solo admin)       |
 | `POST /api/socios/:id/baja`       | Da de baja a un asociado y cierra su sección (solo admin)              |
 | `POST /api/socios/:id/seccion`    | Cambia de sección a un asociado y conserva el historial (solo admin)   |
 | `POST /api/socios/:id/activar`    | Pasa a un asociado de prueba a activo (solo admin)                     |
-| `GET /api/socios/:id/salud`       | Devuelve los datos de salud, en una colección aparte (solo admin)      |
+| `GET /api/socios/:id/salud`       | Devuelve los datos de salud (admin y scouters)      |
 | `PUT /api/socios/:id/salud`       | Guarda los datos de salud (solo admin)                                 |
 | `POST /api/socios/:id/acceso`     | Crea la cuenta de un scouter y la vincula a su ficha (solo admin)      |
-| `GET /api/secciones`              | Lista las secciones activas, en su orden (solo admin)                  |
+| `GET /api/secciones`              | Lista las secciones activas (admin y scouters)                  |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |
 

@@ -1,8 +1,9 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { DatePipe } from "@angular/common";
 import { Component, inject, OnInit, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Seccion, SeccionService } from "../../secciones/secciones";
-import { AsociadosService, FichaAsociado } from "../asociados";
+import { Asociado, AsociadosService, FichaAsociado } from "../asociados";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { SaludFicha } from "../salud-ficha/salud-ficha";
 import { AccesoFicha } from "../acceso-ficha/acceso-ficha";
@@ -20,6 +21,7 @@ export class FichaPage implements OnInit {
   private readonly servicioSecciones = inject(SeccionService);
   readonly secciones = signal<Seccion[]>([]);
   readonly ficha = signal<FichaAsociado | null>(null);
+  readonly resumen = signal<Asociado | null>(null);
   readonly error = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
   readonly formulario = new FormGroup({
@@ -75,6 +77,19 @@ export class FichaPage implements OnInit {
         observaciones: persona.observaciones ?? "",
       });
       this.secciones.set(await this.servicioSecciones.listar());
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 403) {
+        await this.cargarResumen(id);
+      } else {
+        this.error.set("No se ha podido cargar la ficha.");
+      }
+    }
+  }
+
+  async cargarResumen(id: string) {
+    try {
+      const socios = await this.servicio.listar();
+      this.resumen.set(socios.find((socio) => socio._id === id) ?? null);
     } catch {
       this.error.set("No se ha podido cargar la ficha.");
     }

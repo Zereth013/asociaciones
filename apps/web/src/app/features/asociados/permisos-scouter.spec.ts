@@ -55,6 +55,33 @@ describe("La web para un scouter", () => {
     ]);
   });
 
+  it("de otra sección solo ve el nombre, la función, la sección y la salud", async () => {
+    const { pagina, http } = await abrir("/asociados/abc123", "responsable");
+    http
+      .expectOne("/api/socios/abc123")
+      .flush({ error: { code: "SIN_PERMISO" } }, { status: 403, statusText: "Forbidden" });
+    const listado = await vi.waitFor(() => http.expectOne("/api/socios"));
+    const comun = { funcion: "educando", estado: "activo" };
+    listado.flush({
+      socios: [
+        { ...comun, _id: "otra", nombre: "Ana", apellidos: "Ruiz", seccion: "Tropa" },
+        { ...comun, _id: "abc123", nombre: "Leo", apellidos: "Gil", seccion: "Manada" },
+      ],
+    });
+    const salud = await vi.waitFor(() => http.expectOne("/api/socios/abc123/salud"));
+    salud.flush({ salud: null });
+    await vi.waitFor(() => {
+      expect(pagina.querySelector("#medicacion")).not.toBeNull();
+    });
+
+    expect(pagina.querySelector("h1")?.textContent).toBe("Leo Gil");
+    expect(pagina.textContent).toContain("Función: educando");
+    expect(pagina.textContent).toContain("Sección: Manada");
+    expect(pagina.querySelector("#municipio")).toBeNull();
+    expect(pagina.querySelector("[role=alert]")).toBeNull();
+    expect(pagina.querySelectorAll("button")).toHaveLength(0);
+  });
+
   it("en el listado no ve «Dar de alta» ni «Mostrar bajas»", async () => {
     const { pagina } = await abrir("/asociados", "responsable");
 

@@ -26,6 +26,7 @@ import {
 import { listarSecciones } from "./modulos/secciones/index.js";
 import { guardarSalud, obtenerSalud } from "./modulos/salud/index.js";
 import { crearAccesoScouter } from "./modulos/usuarios/index.js";
+import { crearInvitacion } from "./modulos/familias/index.js";
 
 export const app = express();
 
@@ -166,8 +167,8 @@ app.get("/api/socios/:id", requiereSesion, requiereRol("admin", "responsable"), 
   res.status(200).json({ socio });
 });
 //modificar al socio
-app.patch("/api/socios/:id", requiereSesion, requiereRol("admin"), async (req, res) => {
-  const socio = await actualizarSocio(String(req.params.id), req.body);
+app.patch("/api/socios/:id", requiereSesion, requiereRol("admin", "responsable"), async (req, res) => {
+  const socio = await actualizarSocio(String(req.params.id), req.body, req.autenticacion);
   res.status(200).json({ socio });
 });
 //listar secciones activas
@@ -204,6 +205,11 @@ app.put("/api/socios/:id/salud", requiereSesion, requiereRol("admin"), async (re
 app.post("/api/socios/:id/acceso", requiereSesion, requiereRol("admin"), async (req, res) => {
   const acceso = await crearAccesoScouter(String(req.params.id), req.body);
   res.status(201).json({ acceso });
+});
+//invitar a la familia de un educando
+app.post("/api/socios/:id/invitaciones", requiereSesion, requiereRol("admin"), async (req, res) => {
+  const invitacion = await crearInvitacion(String(req.params.id), req.body, req.autenticacion?._id);
+  res.status(201).json({ invitacion });
 });
 // Siempre al final: Express recorre las rutas en el orden en que se registran.
 app.use(rutaNoEncontrada);

@@ -67,7 +67,7 @@
       </select>
       <label for="observaciones">Observaciones (sin datos de salud)</label>
       <input id="observaciones" formControlName="observaciones" />
-      @if (esAdmin()) {
+      @if (puedeModificar()) {
         <button type="submit">Guardar</button>
       }
     </form>

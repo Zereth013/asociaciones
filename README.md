@@ -13,7 +13,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
 - Los administradores solo se crean desde la terminal, y las cuentas de scouter, desde su ficha. No hay forma de crear cuentas de familia ni invitaciones.
-- Un scouter puede consultar el listado, la salud de todos y las fichas de los educandos de su sección, pero todavía no puede modificar su propia ficha.
+- Un scouter puede consultar el listado, la salud de todos y las fichas de los educandos de su sección, y modificar sus propios datos. Todavía no puede cambiar su contraseña.
 - No hay despliegue preparado.
 
 ## Funcionalidad implementada
@@ -30,7 +30,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `GET /api/socios`                 | Lista los asociados; las bajas, solo para el admin                    |
 | `POST /api/socios`                | Da de alta a un asociado en una sección (solo admin)                   |
 | `GET /api/socios/:id`             | Devuelve la ficha de un asociado, según permisos                          |
-| `PATCH /api/socios/:id`           | Modifica nombre, apellidos o función de un asociado (solo admin)       |
+| `PATCH /api/socios/:id`           | Modifica una ficha; un scouter, solo la suya       |
 | `POST /api/socios/:id/baja`       | Da de baja a un asociado y cierra su sección (solo admin)              |
 | `POST /api/socios/:id/seccion`    | Cambia de sección a un asociado y conserva el historial (solo admin)   |
 | `POST /api/socios/:id/activar`    | Pasa a un asociado de prueba a activo (solo admin)                     |

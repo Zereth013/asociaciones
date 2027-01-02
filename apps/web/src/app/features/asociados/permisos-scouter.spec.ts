@@ -17,9 +17,9 @@ describe("La web para un scouter", () => {
     };
   }
 
-  async function abrirFicha(rol: "admin" | "responsable") {
+  async function abrirFicha(rol: "admin" | "responsable", usuarioId: string | null = null) {
     const { pagina, http } = await abrir("/asociados/abc123", rol);
-    const ficha = { _id: "abc123", nombre: "Leo", apellidos: "Gil", funcion: "scouter", estado: "prueba" };
+    const ficha = { _id: "abc123", nombre: "Leo", apellidos: "Gil", funcion: "scouter", estado: "prueba", usuarioId };
     http.expectOne("/api/socios/abc123").flush({
       socio: { ...ficha, fechaAlta: "2026-09-15T00:00:00.000Z", municipio: "Villa Inventada", historial: [] },
     });
@@ -53,6 +53,16 @@ describe("La web para un scouter", () => {
       "Cambiar de sección",
       "Dar de baja",
     ]);
+  });
+
+  it("en su propia ficha cambia los datos, pero no la función ni la salud", async () => {
+    const pagina = await abrirFicha("responsable", "9");
+
+    expect(pagina.querySelector<HTMLInputElement>("#municipio")?.disabled).toBe(false);
+    expect(pagina.querySelector<HTMLSelectElement>("#funcion")?.disabled).toBe(true);
+    expect(pagina.querySelector<HTMLTextAreaElement>("#medicacion")?.disabled).toBe(true);
+    const botones = [...pagina.querySelectorAll("button")].map((boton) => boton.textContent.trim());
+    expect(botones).toEqual(["Guardar"]);
   });
 
   it("de otra sección solo ve el nombre, la función, la sección y la salud", async () => {

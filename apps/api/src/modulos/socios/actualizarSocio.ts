@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AppError } from "../../compartido/errores/AppError.js";
 import { Socio } from "../../models/socio.js";
 import { obtenerSocio } from "./obtenerSocio.js";
+import type { AutenticacionSesion } from "../../types/autenticacion.js";
 
 const esquema = z
   .strictObject({
@@ -26,13 +27,20 @@ const esquema = z
     message: "Debes indicar al menos un campo a actualizar",
   });
 
-export async function actualizarSocio(id: string, cuerpo: unknown) {
+export async function actualizarSocio(id: string, cuerpo: unknown, usuario: AutenticacionSesion | undefined) {
   const datos = esquema.safeParse(cuerpo);
   if (!datos.success) {
     throw new AppError("DATOS_INVALIDOS", 400, "Revisa los datos del asociado");
   }
 
-  await obtenerSocio(id);
+  const socio = await obtenerSocio(id);
+  if (usuario?.rol !== "admin") {
+    const esSuya = socio.usuarioId?.equals(usuario?._id) ?? false;
+    const cambiaFuncion = datos.data.funcion !== undefined && datos.data.funcion !== socio.funcion;
+    if (!esSuya || cambiaFuncion) {
+      throw new AppError("SIN_PERMISO", 403, "Solo puedes modificar tus propios datos");
+    }
+  }
   await Socio.updateOne({ _id: id }, { $set: datos.data });
   return obtenerSocio(id);
 }

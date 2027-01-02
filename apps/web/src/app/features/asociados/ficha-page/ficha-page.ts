@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { DatePipe } from "@angular/common";
-import { Component, inject, OnInit, signal } from "@angular/core";
+import { Component, computed, inject, OnInit, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { Seccion, SeccionService } from "../../secciones/secciones";
 import { Asociado, AsociadosService, FichaAsociado } from "../asociados";
@@ -16,7 +16,11 @@ import { SesionService } from "../../../core/sesion/sesion";
 })
 export class FichaPage implements OnInit {
   private readonly servicio = inject(AsociadosService);
-  readonly esAdmin = inject(SesionService).esAdmin;
+  private readonly sesion = inject(SesionService);
+  readonly esAdmin = this.sesion.esAdmin;
+  readonly puedeModificar = computed(
+    () => this.esAdmin() || (!!this.ficha()?.usuarioId && this.ficha()?.usuarioId === this.sesion.usuario()?._id),
+  );
   private readonly ruta = inject(ActivatedRoute);
   private readonly servicioSecciones = inject(SeccionService);
   readonly secciones = signal<Seccion[]>([]);
@@ -60,6 +64,8 @@ export class FichaPage implements OnInit {
       const persona = await this.servicio.obtener(id);
       //y guardamos a la persona en su caja
       this.ficha.set(persona);
+      if (this.puedeModificar()) this.formulario.enable();
+      if (!this.esAdmin()) this.formulario.controls.funcion.disable();
       this.formulario.setValue({
         nombre: persona.nombre,
         apellidos: persona.apellidos ?? "",

@@ -9,7 +9,7 @@ import { Seccion } from "../src/models/seccion.js";
 import { Socio } from "../src/models/socio.js";
 import { crearAdministrador } from "../src/modulos/usuarios/index.js";
 
-/** Qué puede leer un scouter: las fichas de los educandos de su sección, la suya y toda la salud (D-43, D-45, D-47). */
+/** Qué puede un scouter: ver a los educandos de su sección y toda la salud, y modificar su ficha (D-43, D-45, D-47). */
 await conectarBdPruebas();
 await reiniciarBdPruebas();
 
@@ -102,6 +102,23 @@ test("no hace altas, bajas, cambios de sección, activaciones ni cuentas", async
     assert.equal((await enviar(`/socios/${lobato}/${accion}`, "POST", {}, deEva)).status, 403);
   }
   assert.equal((await enviar(`/socios/${lobato}`, "PATCH", { nombre: "Otro" }, deEva)).status, 403);
+});
+
+test("modifica su propia ficha, pero no su función, y ninguna otra", async () => {
+  // La web envía el formulario entero: repetir la función que ya tiene no es cambiarla.
+  const cambios = { municipio: "Villa Inventada", funcion: "scouter" };
+  const respuesta = await enviar(`/socios/${eva}`, "PATCH", cambios, deEva);
+  assert.equal(respuesta.status, 200);
+  const { socio } = (await respuesta.json()) as { socio: { municipio: string } };
+  assert.equal(socio.municipio, "Villa Inventada");
+
+  assert.equal((await enviar(`/socios/${eva}`, "PATCH", { funcion: "educando" }, deEva)).status, 403);
+  assert.equal((await enviar(`/socios/${eva}/salud`, "PUT", {}, deEva)).status, 403);
+  for (const id of [companera, lobato, deTropa]) {
+    assert.equal((await enviar(`/socios/${id}`, "PATCH", { municipio: "Otra" }, deEva)).status, 403);
+  }
+  assert.equal(await Socio.countDocuments({ municipio: "Otra" }), 0);
+  assert.equal((await Socio.findById(eva).lean())?.funcion, "scouter");
 });
 
 // Modifica las asignaciones: tiene que ser la última.

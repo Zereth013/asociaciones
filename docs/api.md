@@ -21,11 +21,12 @@ Describe lo que la API hace hoy. Las decisiones numeradas (D-xx) están en [el m
 | `GET /api/socios/:id/salud`       | Sesión de admin o scouter         | Devuelve los datos de salud              |
 | `PUT /api/socios/:id/salud`       | Sesión de admin                   | Guarda los datos de salud                |
 | `POST /api/socios/:id/acceso`     | Sesión de admin                   | Crea la cuenta de un scouter             |
+| `POST /api/socios/:id/invitaciones` | Sesión de admin | Invita a la familia de un educando |
 | `GET /api/secciones`              | Sesión de admin o scouter         | Lista las secciones activas, en su orden |
 | `PATCH /api/secciones/:id`        | Sesión de admin                   | Edita una sección                        |
 | `DELETE /api/secciones/:id`       | Sesión de admin                   | Borra una sección sin historial          |
 
-No hay todavía rutas para crear cuentas que no sean de scouter, invitaciones, secciones ni actividades.
+No hay todavía rutas para crear secciones ni actividades. Las cuentas de familia se crean al reclamar una invitación.
 
 ## Generalidades
 
@@ -145,6 +146,7 @@ Las rutas que modifican exigen una sesión de administrador. Las de lectura admi
 - **`GET /api/socios/:id/salud`** responde `200` con `{"salud":{...}}`: `alergiasAlimentarias`, `otrasAlergias`, `informacionMedica`, `medicacion` y `updatedAt`, o `{"salud":null}` si nunca se ha rellenado. Estos datos no aparecen en ninguna otra ruta (D-43).
 - **`PUT /api/socios/:id/salud`** exige los cuatro textos, de hasta 1000 caracteres; `""` los deja vacíos. Sustituye los anteriores, apunta qué usuario los cambió y responde como el `GET`.
 - **`POST /api/socios/:id/acceso`** exige `email`. Crea una cuenta con rol `responsable`, la vincula a la ficha y responde `201` con `{"acceso":{"email":"...","password":"..."}}`. La contraseña la genera el servidor y solo se devuelve esta vez: en la base queda su hash. Si la ficha no es de un scouter, está de baja o ya tiene cuenta, no se crea nada.
+- **`POST /api/socios/:id/invitaciones`** exige `email`, el único correo que podrá usarla (D-38). Responde `201` con `{"invitacion":{"email":"...","token":"...","expiraEn":"..."}}`. Caduca a los siete días (D-49). El token solo se devuelve esta vez: en la base queda su SHA-256. Cada tutor necesita su propia invitación.
 
 | Situación                                 | Código                | HTTP | Mensaje                      |
 | ----------------------------------------- | --------------------- | ---: | ---------------------------- |
@@ -154,6 +156,7 @@ Las rutas que modifican exigen una sesión de administrador. Las de lectura admi
 | La sección elegida es la actual, o la fecha es anterior a la de entrada | `CAMBIO_NO_VALIDO` |  400 | Elige otra sección y una fecha no anterior a la de entrada |
 | Baja o cambio de sección de quien ya está de baja | `SOCIO_NO_DISPONIBLE` |  409 | El asociado ya está de baja / El asociado está de baja |
 | Dar acceso a quien no es scouter, está de baja o ya tiene cuenta | `SOCIO_NO_DISPONIBLE` |  409 | Solo se da acceso a scouters de alta y sin cuenta |
+| Invitar a la familia de un scouter o de una baja | `SOCIO_NO_DISPONIBLE` |  409 | Solo se invita a familias de educandos de alta |
 | El correo del acceso ya tiene cuenta      | `CORREO_DUPLICADO`    |  409 | Ya existe una cuenta con ese correo |
 | Activar a quien no está en prueba         | `SOCIO_NO_DISPONIBLE` |  409 | El asociado no está en prueba |
 | La sección no existe o está desactivada   | `SECCION_NO_ENCONTRADA` |  404 | No se encontró la sección  |

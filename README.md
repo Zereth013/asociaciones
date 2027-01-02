@@ -12,7 +12,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 
 - **No cargar datos reales de socios.** El [modelo de datos](docs/modelo/README.md) pone como condición la verificación del correo, que todavía no existe.
 - El login no tiene límite de intentos. Solo se limita el reclamo de invitaciones, en memoria y por proceso.
-- Los administradores solo se crean desde la terminal, y las cuentas de scouter, desde su ficha. No hay forma de crear cuentas de familia ni invitaciones.
+- Los administradores solo se crean desde la terminal, y las cuentas de scouter, desde su ficha. Un administrador puede invitar a una familia, pero todavía no existe la página donde la familia crea su cuenta.
 - Un scouter puede consultar el listado, la salud de todos y las fichas de los educandos de su sección, y modificar sus propios datos. Todavía no puede cambiar su contraseña.
 - No hay despliegue preparado.
 
@@ -37,6 +37,7 @@ Plataforma de gestión de asociaciones: socios, familias, secciones y actividade
 | `GET /api/socios/:id/salud`       | Devuelve los datos de salud (admin y scouters)      |
 | `PUT /api/socios/:id/salud`       | Guarda los datos de salud (solo admin)                                 |
 | `POST /api/socios/:id/acceso`     | Crea la cuenta de un scouter y la vincula a su ficha (solo admin)      |
+| `POST /api/socios/:id/invitaciones` | Crea el enlace con el que una familia se une a un educando (solo admin) |
 | `GET /api/secciones`              | Lista las secciones activas (admin y scouters)                  |
 | `PATCH /api/secciones/:id`        | Edita una sección (solo admin)                                         |
 | `DELETE /api/secciones/:id`       | Borra una sección sin historial (solo admin)                           |

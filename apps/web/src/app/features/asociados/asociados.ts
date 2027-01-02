@@ -71,6 +71,11 @@ export interface DatosSalud {
 export interface Salud extends DatosSalud {
   updatedAt: string;
 }
+export interface Invitacion {
+  email: string;
+  token: string;
+  expiraEn: string;
+}
 export interface Acceso {
   email: string;
   password: string;
@@ -129,5 +134,12 @@ export class AsociadosService {
   async darAcceso(id: string, email: string) {
     const respuesta = await firstValueFrom(this.http.post<{ acceso: Acceso }>(`/api/socios/${id}/acceso`, { email }));
     return respuesta.acceso;
+  }
+
+  async invitar(id: string, email: string) {
+    const respuesta = await firstValueFrom(
+      this.http.post<{ invitacion: Invitacion }>(`/api/socios/${id}/invitaciones`, { email }),
+    );
+    return respuesta.invitacion;
   }
 }

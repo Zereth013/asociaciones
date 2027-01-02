@@ -1,0 +1,21 @@
+<section class="caja">
+  <h2>Invitar a la familia</h2>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (invitacion(); as creada) {
+    <p role="status">Invitación creada. Copia el enlace: no se volverá a mostrar.</p>
+    <p>Para: {{ creada.email }}</p>
+    <p>
+      Enlace: <code>{{ enlace() }}</code>
+    </p>
+    <p>Caduca el {{ creada.expiraEn | date: "dd/MM/yyyy" }}</p>
+    <button type="button" (click)="otra()">Invitar a otra persona</button>
+  } @else {
+    <form [formGroup]="formulario" (ngSubmit)="invitar()">
+      <label for="emailInvitacion">Correo de la madre, el padre o el tutor</label>
+      <input id="emailInvitacion" type="email" formControlName="email" />
+      <button type="submit">Crear invitación</button>
+    </form>
+  }
+</section>

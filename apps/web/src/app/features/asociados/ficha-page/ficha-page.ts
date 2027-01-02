@@ -8,9 +8,10 @@ import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { SaludFicha } from "../salud-ficha/salud-ficha";
 import { AccesoFicha } from "../acceso-ficha/acceso-ficha";
 import { SesionService } from "../../../core/sesion/sesion";
+import { InvitacionFicha } from "../invitacion-ficha/invitacion-ficha";
 
 @Component({
-  imports: [DatePipe, RouterLink, ReactiveFormsModule, SaludFicha, AccesoFicha],
+  imports: [DatePipe, RouterLink, ReactiveFormsModule, SaludFicha, AccesoFicha, InvitacionFicha],
   selector: "app-ficha-page",
   templateUrl: "./ficha-page.html",
 })

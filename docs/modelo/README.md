@@ -290,6 +290,7 @@ Un documento por socio, separado de la ficha para que una consulta normal de `so
 | D-46 | El tutor consulta, pero no modifica: pide los cambios al admin. | Un único responsable de que los datos sean correctos. |
 | D-47 | La sección de un scouter sale de la asignación abierta de su ficha, vinculada a su cuenta con `socios.usuarioId`. Sustituye a `secciones.responsableIds` como origen de los permisos. | Con dos fuentes, un cambio a medias dejaría accesos que ya no corresponden. |
 | D-48 | La cuenta de un scouter la crea un admin desde su ficha. La contraseña la genera el servidor y se muestra una sola vez. Concreta D-02, cuyo enlace de invitación queda para las familias. | El admin sigue controlando quién entra, con un solo paso. El admin llega a ver esa contraseña: falta una pantalla para cambiarla. |
+| D-49 | Una invitación caduca a los siete días. Si caduca, el admin crea otra. | Da margen a la familia sin dejar enlaces válidos mucho tiempo. |
 
 Nota de implementación (punto 5 de la revisión): si el tutor ya estaba vinculado, **la invitación se consume igualmente** y el resultado devuelve `yaVinculado: true`. Así la invitación no queda en un estado ambiguo. `tutores` no tiene `activo`: la revocación se hace solo con `usuarios.activo`.
 
@@ -365,7 +366,7 @@ Nota de concurrencia (`PATCH`): `PATCH` no toma write-lock ni usa transacción (
 | Concurrencia | Qué pasa si dos admins mueven al mismo socio a la vez. | Equipo técnico |
 | Reordenación de secciones | Procedimiento en dos pasos (valor temporal) o transacción para intercambiar `orden` sin chocar con `uq_seccion_orden`. Todavía no está escrito; será trabajo del servicio de secciones. | Equipo técnico |
 | Ronda | Modelo completo y relación con actividades. | Junta |
-| Invitaciones | Reclamación implementada y probada con peticiones simultáneas. Faltan el alta de invitaciones (no hay endpoint) y el límite de peticiones en producción. | Equipo técnico |
+| Invitaciones | Reclamación implementada y probada con peticiones simultáneas. El admin ya las crea desde la API. Falta el límite de peticiones en producción. | Equipo técnico |
 | Actividad multi-sección | Creación conjunta desde responsables. Pospuesto. | Junta |
 | Verificación de correo | Diferida. Condición para no diferir más: **no cargar datos reales de socios hasta que exista**. Mientras tanto `emailVerificadoEn` queda `null` y el admin lo ve en la ficha. Deuda técnica con esa condición escrita, no un «ya lo haremos». | Producto / Junta |
 | Recuperación de contraseña | Mientras no exista la verificación, no puede depender del correo como única prueba de identidad. No cerrado: decidir cómo se resuelve. | Equipo técnico + Producto |
